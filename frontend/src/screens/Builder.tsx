@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { createPortal } from 'react-dom';
 
 import { ApiError, ConsumesArtifact, JobParam, Step, api } from '../api/client';
+import { isCommandArray } from '../api/command';
 import { DagView } from '../components/dag/WorkflowViz';
 import { useT } from '../i18n/useT';
 import { useStore } from '../store/store';
@@ -228,10 +229,12 @@ function validateDraft(
     if (!s.id) errs.push(t.err_step_id_required);
     else if (ids.has(s.id)) errs.push(t.err_step_id_dup(s.id));
     ids.add(s.id);
-    if (!Array.isArray(s.cmd) || s.cmd.length === 0 || s.cmd.some((c) => typeof c !== 'string'))
-      errs.push(`${s.id}: cmd must be argv array`);
-    const head = typeof s.cmd[0] === 'string' ? s.cmd[0].split('/').filter(Boolean).at(-1) : undefined;
-    if (head && stateCommands.has(head)) errs.push(t.err_state_command(head));
+    if (!isCommandArray(s.cmd) || s.cmd.length === 0) {
+      errs.push(`${s.id}: ${t.invalid_command}`);
+    } else {
+      const head = s.cmd[0].split('/').filter(Boolean).at(-1);
+      if (head && stateCommands.has(head)) errs.push(t.err_state_command(head));
+    }
     if (s.cwd !== undefined && s.cwd !== null && !s.cwd.trim()) errs.push(`${s.id}: cwd must be non-empty`);
     for (const field of ['success_contains', 'failure_contains'] as const) {
       const patterns = s[field] || [];
@@ -478,8 +481,9 @@ function Inspector({
         .map((s) => ({ ...s, deps: (s.deps || []).filter((d) => d !== step.id) })),
     });
   };
-  const [cmdText, setCmdText] = useState(JSON.stringify(step.cmd));
-  useEffect(() => setCmdText(JSON.stringify(step.cmd)), [step.id, step.cmd.join('\u0001')]);
+  const storedCmdText = JSON.stringify(step.cmd) ?? '';
+  const [cmdText, setCmdText] = useState(storedCmdText);
+  useEffect(() => setCmdText(storedCmdText), [step.id, storedCmdText]);
   const listText = (items: string[] | undefined) => (items || []).join('\n');
   const parseList = (value: string) =>
     value
@@ -526,7 +530,7 @@ function Inspector({
                 const parsed = JSON.parse(cmdText);
                 if (Array.isArray(parsed)) patch({ cmd: parsed });
               } catch {
-                setCmdText(JSON.stringify(step.cmd));
+                setCmdText(storedCmdText);
               }
             }}
           />

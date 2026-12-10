@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { Job, Run } from '../api/client';
+import { formatInvalidCommand, isCommandArray } from '../api/command';
 import { DagView } from '../components/dag/WorkflowViz';
 import { useT } from '../i18n/useT';
 import { useStore } from '../store/store';
@@ -375,6 +376,7 @@ function YamlTab({ job }: { job: Job }) {
 }
 
 export function YamlRender({ job }: { job: Job }) {
+  const t = useT();
   let n = 1;
   const ln = (content: React.ReactNode) => {
     const el = (
@@ -449,14 +451,19 @@ export function YamlRender({ job }: { job: Job }) {
           {ln(
             <>
               {'    '}
-              <span className="y-key">command</span>: [
-              {st.cmd.map((c, i) => (
-                <span key={i}>
-                  <span className="y-str">"{c}"</span>
-                  {i < st.cmd.length - 1 ? ', ' : ''}
-                </span>
-              ))}
-              ]
+              <span className="y-key">command</span>:{' '}
+              {isCommandArray(st.cmd) ? (
+                <>
+                  [
+                  {st.cmd.map((c, i) => (
+                    <span key={i}>
+                      <span className="y-str">"{c}"</span>
+                      {i < st.cmd.length - 1 ? ', ' : ''}
+                    </span>
+                  ))}
+                  ]
+                </>
+              ) : formatInvalidCommand(st.cmd, t.invalid_command)}
             </>
           )}
           {(st.deps || []).length > 0 &&

@@ -98,6 +98,7 @@ export const translations = {
     err_dep_unknown: (s: string, d: string) => `${s}: unknown dep ${d}`,
     err_dep_self_ref: (s: string) => `${s}: 자기 자신을 의존성으로 지정할 수 없습니다`,
     err_dep_cycle: (path: string) => `순환 의존성 감지: ${path}`,
+    invalid_command: '명령 형식 오류',
     err_state_command: (cmd: string) => `${cmd}: cwd 필드를 사용하세요`,
 
     // Monitor
@@ -297,6 +298,7 @@ export const translations = {
     err_dep_unknown: (s: string, d: string) => `${s}: unknown dep ${d}`,
     err_dep_self_ref: (s: string) => `${s}: step cannot depend on itself`,
     err_dep_cycle: (path: string) => `dependency cycle detected: ${path}`,
+    invalid_command: 'Invalid command format',
     err_state_command: (cmd: string) => `${cmd}: use the cwd field instead`,
 
     // Monitor
