@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { Run, api } from '../api/client';
+import { formatCommand } from '../api/command';
 import { useT } from '../i18n/useT';
 import { useStore } from '../store/store';
 
@@ -238,7 +239,7 @@ export function Logs() {
             {curStep && (
               <div className="ln">
                 <span className="ts" />
-                <span className="lvl-cmd">$ {curStep.cmd.join(' ')}</span>
+                <span className="lvl-cmd">$ {formatCommand(curStep.cmd, t.invalid_command)}</span>
               </div>
             )}
             {splitLogLines(logText).length > 0 ? (
@@ -305,7 +306,7 @@ export function Logs() {
               <div className="ctitle" style={{ marginTop: 12 }}>Command</div>
               <div className="console" style={{ fontSize: 10, maxHeight: 80 }}>
                 <div className="ln">
-                  <span className="lvl-cmd">$ {curStep.cmd.join(' ')}</span>
+                  <span className="lvl-cmd">$ {formatCommand(curStep.cmd, t.invalid_command)}</span>
                 </div>
               </div>
               {((curStep.success_contains || []).length > 0 ||

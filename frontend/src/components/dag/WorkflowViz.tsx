@@ -1,6 +1,8 @@
 // DAG / List / Timeline views, ported from proto/components/dag.jsx (algorithm only).
 
 import { Step } from '../../api/client';
+import { formatCommand } from '../../api/command';
+import { useT } from '../../i18n/useT';
 
 type StepsLike = { steps: Step[] };
 type RunStateLike = {
@@ -64,6 +66,7 @@ function stateOf(runState: RunStateLike, id: string): string {
 }
 
 export function DagView({ job, runState, onStepClick, selectedStep, compact }: VizProps) {
+  const t = useT();
   const layout = layoutDag(job.steps);
   const { pos, width, height } = layout;
   return (
@@ -124,8 +127,7 @@ export function DagView({ job, runState, onStepClick, selectedStep, compact }: V
           >
             <div className="n-name">{st.id}</div>
             <div className="n-cmd">
-              {st.cmd.slice(0, 2).join(' ')}
-              {st.cmd.length > 2 ? '…' : ''}
+              {formatCommand(st.cmd, t.invalid_command, 2)}
             </div>
           </div>
         );
@@ -135,6 +137,7 @@ export function DagView({ job, runState, onStepClick, selectedStep, compact }: V
 }
 
 export function ListView({ job, runState, onStepClick, selectedStep }: VizProps) {
+  const t = useT();
   return (
     <div style={{ border: '1px solid var(--line)', borderRadius: 4, overflow: 'hidden' }}>
       {job.steps.map((st, i) => {
@@ -159,7 +162,7 @@ export function ListView({ job, runState, onStepClick, selectedStep }: VizProps)
               <div className="mono" style={{ fontSize: 12, fontWeight: 600 }}>
                 {st.id}
               </div>
-              <div className="mono-s dim">{st.cmd.join(' ')}</div>
+              <div className="mono-s dim">{formatCommand(st.cmd, t.invalid_command)}</div>
             </div>
             <div className="mono-s dim">deps: {(st.deps || []).join(',') || '—'}</div>
             <div className="mono-s dim">{st.timeout}s</div>
