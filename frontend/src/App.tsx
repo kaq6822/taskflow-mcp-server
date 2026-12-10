@@ -78,6 +78,24 @@ export function App() {
     };
   }, [auth?.user]);
 
+  useEffect(() => {
+    if (!ready) return;
+    const refresh = () => {
+      if (document.hidden) return;
+      const { screen, refreshRuns, refreshAudit } = useStore.getState();
+      if (screen === 'detail' || screen === 'dashboard' || screen === 'monitor') {
+        refreshRuns().catch(() => {});
+      }
+      if (screen === 'audit') refreshAudit().catch(() => {});
+    };
+    const timer = window.setInterval(refresh, 10_000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [ready]);
+
   if (!auth) {
     return (
       <main className="auth-shell">

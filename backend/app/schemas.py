@@ -49,6 +49,8 @@ class JobCreate(BaseModel):
     owner: str
     tags: list[str] = Field(default_factory=list)
     schedule: str = "manual"
+    schedule_enabled: bool = False
+    schedule_timezone: str = "UTC"
     timeout: int = 600
     concurrency: int = 1
     on_failure: Literal["STOP", "CONTINUE", "RETRY", "ROLLBACK"] = "STOP"
@@ -63,6 +65,8 @@ class JobUpdate(BaseModel):
     owner: str | None = None
     tags: list[str] | None = None
     schedule: str | None = None
+    schedule_enabled: bool | None = None
+    schedule_timezone: str | None = None
     timeout: int | None = None
     concurrency: int | None = None
     on_failure: Literal["STOP", "CONTINUE", "RETRY", "ROLLBACK"] | None = None
@@ -80,6 +84,8 @@ class JobOut(BaseModel):
     owner: str
     tags: list[str]
     schedule: str
+    schedule_enabled: bool
+    schedule_timezone: str
     timeout: int
     concurrency: int
     on_failure: str

@@ -69,7 +69,7 @@ export function Dashboard() {
   ).length;
   const runningIds = new Set(runs.filter((r) => r.status === 'RUNNING').map((r) => r.id));
   if (liveRun) runningIds.add(liveRun.id);
-  const scheduled = jobs.filter((j) => j.schedule !== 'manual').length;
+  const scheduled = jobs.filter((j) => j.schedule_enabled).length;
 
   const openJob = (id: string) => {
     setSelectedJobId(id);
@@ -201,8 +201,8 @@ export function Dashboard() {
                     </td>
                     <td className="mono-s">{j.owner}</td>
                     <td className="mono-s">
-                      {j.schedule === 'manual' ? (
-                        <span className="chip">manual</span>
+                      {!j.schedule_enabled ? (
+                        <span className="chip">{t.schedule_manual}</span>
                       ) : (
                         <span className="chip info">{j.schedule}</span>
                       )}

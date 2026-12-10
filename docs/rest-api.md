@@ -46,13 +46,17 @@ Backend REST API는 `http://localhost:8000`에서 서빙됩니다. Frontend(Vite
 | `id` | 필수. Job 식별자 (생성 후 변경 불가) |
 | `name` · `owner` | 필수 |
 | `description` · `tags` | 선택 |
-| `schedule` | 기본 `manual`. cron 문자열을 저장·표시하지만 **이를 발화하는 스케줄러는 미구현**입니다 |
+| `schedule` | 5필드 cron 표현식. 기본값은 `manual` |
+| `schedule_enabled` | 기본 `false`. 기존 cron 값도 명시적으로 활성화해야 실행됩니다 |
+| `schedule_timezone` | IANA 시간대. 기본값은 `UTC` |
 | `timeout` | 기본 600. **Job 전체 timeout 강제는 미구현** — 실제로는 Step별 `timeout`만 적용됩니다 |
 | `concurrency` | 기본 1. 값과 무관하게 Job당 동시 Run은 1개 |
 | `on_failure` | Step에 `on_failure`가 없을 때 쓰는 기본값 (`STOP` 기본) |
 | `consumes_artifacts` | `[{alias, name}]` — [Artifacts](./artifacts.md) |
 | `params` | `[{name, default, pattern}]` — `default: null`이면 필수. [Run 파라미터](./run-params.md) |
 | `steps` | 필수. 아래 Step 필드 배열 |
+
+예약 미리보기는 `GET /api/jobs/schedule/preview?schedule=...&zone=...`에서 다음 3회 시각을 반환합니다. `GET /api/jobs/schedule/timezones`에서 지원하는 시간대를 확인할 수 있습니다. 예약 실행은 Job 파라미터의 기본값과 아티팩트의 `@latest`를 사용합니다. 서버 중단 중 놓친 회차는 재실행하지 않습니다. 같은 Job의 Run이 진행 중이면 해당 회차를 건너뛰고 감사 로그에 `job.schedule.skip`을 기록합니다.
 
 ## Job Step 필드
 

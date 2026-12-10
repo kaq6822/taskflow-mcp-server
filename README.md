@@ -47,6 +47,8 @@ make dev          # backend:8000 · mcp:7391 · frontend:5173
 
 브라우저로 `http://localhost:5173` 접속 → `+ 새 Job` → 실행. 빈 DB로 시작하므로 UI/MCP로 직접 Job·Key·Artifact를 만들면 됩니다.
 
+예약하려면 Builder의 **실행 방식 → 예약 실행**에서 반복 주기와 시간대를 선택하고 다음 실행 시각을 확인한 뒤 저장합니다. 기존에 저장된 cron은 직접 활성화한 뒤 실행됩니다.
+
 ### 사용자 로그인 사용하기
 
 ```sh
@@ -117,7 +119,6 @@ pytest — 주요 항목:
 - Workflow GitOps import/export
 - 알림 채널 구성 (Step의 notify argv로 대체)
 - 분산 Worker 스케줄러 (in-process, 동시성 1)
-- cron 스케줄 실행 — Job의 `schedule` 값은 저장·표시만 되고, 이를 발화하는 스케줄러는 없음
 - Job 전체 `timeout` 강제 — 현재는 Step별 `timeout`만 적용
 - MCP Key 회전(rotate) — revoke 후 재발급으로 대체
 - ClamAV 실제 연동 (현재 stub — 업로드 즉시 READY)

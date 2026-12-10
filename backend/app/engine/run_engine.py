@@ -289,6 +289,12 @@ class RunEngine:
             return
         self._tasks[run_id] = asyncio.create_task(self._run_loop(job_id, run_id))
 
+    def discard_pending_launch(self, run_id: int) -> None:
+        """Clear a launch whose database transaction failed to commit."""
+        job_id = self._pending_launch.pop(run_id, None)
+        if job_id is not None and self._live.get(job_id) == run_id:
+            self._live.pop(job_id, None)
+
     async def cancel(self, session: AsyncSession, run_id: int) -> Run | None:
         run = await session.get(Run, run_id)
         if not run or run.status != "RUNNING":

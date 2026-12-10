@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { Job, Run } from '../api/client';
 import { formatInvalidCommand, isCommandArray } from '../api/command';
+import { JobScheduleSummary } from '../components/JobSchedule';
 import { DagView } from '../components/dag/WorkflowViz';
 import { useT } from '../i18n/useT';
 import { useStore } from '../store/store';
@@ -219,8 +220,7 @@ function OverviewTab({
           <div className="kv">
             <div className="k">Owner</div>
             <div className="v">{job.owner}</div>
-            <div className="k">Schedule</div>
-            <div className="v">{job.schedule}</div>
+            <JobScheduleSummary job={job} />
             <div className="k">Timeout</div>
             <div className="v">{job.timeout}s</div>
             <div className="k">Concurrency</div>
@@ -315,7 +315,7 @@ function RunsTab({
             </td>
             <td className="mono-s dim">{r.started_at.slice(0, 19).replace('T', ' ')}</td>
             <td>
-              <span className="chip">{r.trigger}</span>
+              <span className="chip">{r.trigger === 'schedule' ? t.schedule_trigger : r.trigger}</span>
             </td>
             <td className="mono-s">{r.actor}</td>
             <td className="mono-s">{fmtDur(r.duration_sec)}</td>
@@ -402,6 +402,8 @@ export function YamlRender({ job }: { job: Job }) {
           <span className="y-key">schedule</span>: <span className="y-str">"{job.schedule}"</span>
         </>
       )}
+      {ln(<><span className="y-key">schedule_enabled</span>: {String(job.schedule_enabled)}</>)}
+      {ln(<><span className="y-key">schedule_timezone</span>: "{job.schedule_timezone}"</>)}
       {ln(
         <>
           <span className="y-key">timeout</span>: <span className="y-num">{job.timeout}</span>

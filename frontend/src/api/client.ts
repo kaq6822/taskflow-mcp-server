@@ -33,6 +33,8 @@ export type Job = {
   owner: string;
   tags: string[];
   schedule: string;
+  schedule_enabled: boolean;
+  schedule_timezone: string;
   timeout: number;
   concurrency: number;
   on_failure: string;
@@ -176,6 +178,13 @@ export const api = {
 
   listJobs: () => req<Job[]>('/api/jobs'),
   getJob: (id: string) => req<Job>(`/api/jobs/${id}`),
+  scheduleTimezones: (signal: AbortSignal) =>
+    req<string[]>('/api/jobs/schedule/timezones', { signal }),
+  previewSchedule: (schedule: string, timezone: string, signal: AbortSignal) =>
+    req<string[]>(
+      `/api/jobs/schedule/preview?${new URLSearchParams({ schedule, zone: timezone })}`,
+      { signal }
+    ),
   createJob: (body: Partial<Job> & { steps: Step[] }) =>
     req<Job>('/api/jobs', { method: 'POST', body: JSON.stringify(body) }),
   updateJob: (id: string, body: Partial<Job>) =>

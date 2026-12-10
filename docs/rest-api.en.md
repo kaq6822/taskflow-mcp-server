@@ -46,13 +46,17 @@ The Backend REST API is served at `http://localhost:8000`. The Frontend (Vite de
 | `id` | Required. Job identifier (cannot be changed after creation) |
 | `name` · `owner` | Required |
 | `description` · `tags` | Optional |
-| `schedule` | Default `manual`. A cron string is stored and displayed, but **no scheduler fires it (not implemented)** |
+| `schedule` | Five-field cron expression. Defaults to `manual` |
+| `schedule_enabled` | Defaults to `false`. Existing cron values require explicit activation |
+| `schedule_timezone` | IANA time zone. Defaults to `UTC` |
 | `timeout` | Default 600. **Job-level timeout enforcement is not implemented** — only per-step `timeout` applies |
 | `concurrency` | Default 1. Regardless of the value, a job has at most one run in progress |
 | `on_failure` | Default used when a step has no `on_failure` (`STOP` by default) |
 | `consumes_artifacts` | `[{alias, name}]` — [Artifacts](./artifacts.en.md) |
 | `params` | `[{name, default, pattern}]` — `default: null` makes it required. [Run parameters](./run-params.en.md) |
 | `steps` | Required. Array of the step fields below |
+
+Preview the next three occurrences with `GET /api/jobs/schedule/preview?schedule=...&zone=...`. List the supported time zones with `GET /api/jobs/schedule/timezones`. Scheduled runs use Job parameter defaults and `@latest` artifacts. Slots missed while the server was offline are skipped. If the Job is already running, the scheduler skips the slot and records `job.schedule.skip` in the audit log.
 
 ## Job Step Fields
 

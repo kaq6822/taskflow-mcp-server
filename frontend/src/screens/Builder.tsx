@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 
 import { ApiError, ConsumesArtifact, JobParam, Step, api } from '../api/client';
 import { isCommandArray } from '../api/command';
+import { JobScheduleFields } from '../components/JobSchedule';
 import { DagView } from '../components/dag/WorkflowViz';
 import { useT } from '../i18n/useT';
 import { useStore } from '../store/store';
@@ -17,6 +18,8 @@ type Draft = {
   owner: string;
   tags: string[];
   schedule: string;
+  schedule_enabled: boolean;
+  schedule_timezone: string;
   timeout: number;
   concurrency: number;
   on_failure: 'STOP' | 'CONTINUE' | 'RETRY' | 'ROLLBACK';
@@ -32,6 +35,8 @@ const EMPTY: Draft = {
   owner: 'admin',
   tags: [],
   schedule: 'manual',
+  schedule_enabled: false,
+  schedule_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
   timeout: 600,
   concurrency: 1,
   on_failure: 'STOP',
@@ -62,6 +67,8 @@ export function Builder() {
           owner: existing.owner,
           tags: existing.tags,
           schedule: existing.schedule,
+          schedule_enabled: existing.schedule_enabled,
+          schedule_timezone: existing.schedule_timezone,
           timeout: existing.timeout,
           concurrency: existing.concurrency,
           on_failure: existing.on_failure as Draft['on_failure'],
@@ -85,6 +92,8 @@ export function Builder() {
         owner: existing.owner,
         tags: existing.tags,
         schedule: existing.schedule,
+        schedule_enabled: existing.schedule_enabled,
+        schedule_timezone: existing.schedule_timezone,
         timeout: existing.timeout,
         concurrency: existing.concurrency,
         on_failure: existing.on_failure as Draft['on_failure'],
@@ -201,6 +210,13 @@ function validateDraft(
   const stateCommands = new Set(['cd', 'pushd', 'popd']);
   if (!isExisting && !/^[a-z][a-z0-9-]{1,}$/.test(d.id)) errs.push(t.err_id_format);
   if (!d.name) errs.push(t.err_name_required);
+  if (d.schedule_enabled) {
+    const missing = d.params.filter((param) => param.default === null).map((param) => param.name);
+    if (missing.length) errs.push(t.schedule_missing_defaults(missing.join(', ')));
+    if (d.schedule.trim().split(/\s+/).length !== 5 || !d.schedule_timezone.trim()) {
+      errs.push(t.schedule_invalid);
+    }
+  }
 
   // Mirrors backend/app/services/artifacts.py validate_consumes so the panel
   // flags a bad alias before the save round-trip.
@@ -679,14 +695,12 @@ function MetaEditor({
             onChange={(e) => setDraft({ ...draft, owner: e.target.value })}
           />
         </div>
-        <div>
-          <FieldLabel help={t.help_job_schedule}>Schedule</FieldLabel>
-          <input
-            className="input mono sm"
-            value={draft.schedule}
-            onChange={(e) => setDraft({ ...draft, schedule: e.target.value })}
-          />
-        </div>
+        <JobScheduleFields
+          key={draft.id}
+          value={draft}
+          params={draft.params}
+          onChange={(patch) => setDraft({ ...draft, ...patch })}
+        />
         <div className="split s2" style={{ gap: 8 }}>
           <div>
             <FieldLabel help={t.help_job_timeout}>Timeout (s)</FieldLabel>

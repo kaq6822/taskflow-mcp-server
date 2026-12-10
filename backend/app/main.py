@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -24,6 +25,7 @@ from app.db import SessionLocal, engine
 from app.engine.run_engine import get_engine
 from app.models import Base, User, UserSession
 from app.services.artifacts import ensure_storage_dirs
+from app.services.schedules import run_scheduler
 from app.services.users import BOOTSTRAP_ADMIN
 
 
@@ -44,8 +46,16 @@ async def lifespan(app: FastAPI):
                 raise RuntimeError("Set up the administrator first with make migrate and make admin-create.")
     ensure_storage_dirs()
     await get_engine().recover_orphans()
-    yield
-    await get_engine().shutdown()
+    stop_scheduler = asyncio.Event()
+    scheduler = asyncio.create_task(run_scheduler(stop_scheduler))
+    try:
+        yield
+    finally:
+        stop_scheduler.set()
+        try:
+            await scheduler
+        finally:
+            await get_engine().shutdown()
 
 
 app = FastAPI(title="TaskFlow API", version="0.1.0", lifespan=lifespan)
