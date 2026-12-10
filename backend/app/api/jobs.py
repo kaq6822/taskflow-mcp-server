@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,6 +16,7 @@ from app.schemas import JobCreate, JobOut, JobUpdate
 from app.services.artifacts import ArtifactValidationError, validate_consumes
 from app.services.audit import append_event
 from app.services.params import ParamValidationError, validate_params
+from app.services.schedules import TIMEZONES, next_occurrences
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
@@ -22,6 +25,21 @@ router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 async def list_jobs(session: AsyncSession = Depends(get_session)) -> list[Job]:
     rows = (await session.execute(select(Job).order_by(Job.updated_at.desc()))).scalars().all()
     return list(rows)
+
+
+@router.get("/schedule/timezones")
+async def schedule_timezones() -> list[str]:
+    return sorted(TIMEZONES)
+
+
+@router.get("/schedule/preview")
+async def preview_schedule(
+    schedule: str = Query(max_length=100), zone: str = Query(max_length=100)
+) -> list[datetime]:
+    try:
+        return next_occurrences(schedule, zone, datetime.now(timezone.utc), count=3)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
 
 @router.get("/{job_id}", response_model=JobOut)
@@ -44,10 +62,11 @@ async def create_job(
     try:
         validate_consumes(consumes_raw)
         validate_params(params_raw)
+        _validate_schedule(body.schedule_enabled, body.schedule, body.schedule_timezone, params_raw)
         validate_steps(steps_raw)
         for s in steps_raw:
             check_forbidden_state_command(s["cmd"])
-    except (DagValidationError, PolicyError, ArtifactValidationError, ParamValidationError) as e:
+    except (DagValidationError, PolicyError, ArtifactValidationError, ValueError) as e:
         await append_event(
             session,
             who=request_actor(request),
@@ -65,6 +84,8 @@ async def create_job(
         owner=body.owner,
         tags=body.tags,
         schedule=body.schedule,
+        schedule_enabled=body.schedule_enabled,
+        schedule_timezone=body.schedule_timezone,
         timeout=body.timeout,
         concurrency=body.concurrency,
         on_failure=body.on_failure,
@@ -142,6 +163,16 @@ async def update_job(
             raise HTTPException(400, str(e))
         data["steps"] = steps_raw
 
+    try:
+        _validate_schedule(
+            data.get("schedule_enabled", job.schedule_enabled),
+            data.get("schedule", job.schedule),
+            data.get("schedule_timezone", job.schedule_timezone),
+            data.get("params", job.params),
+        )
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
     for k, v in data.items():
         setattr(job, k, v)
     await append_event(
@@ -204,3 +235,13 @@ async def delete_job(
 
 def _ip(request: Request) -> str:
     return request.client.host if request.client else ""
+
+
+
+def _validate_schedule(enabled: bool, expression: str, zone: str, params: list[dict]) -> None:
+    if not enabled:
+        return
+    next_occurrences(expression, zone, datetime.now(timezone.utc), count=3)
+    missing = [param["name"] for param in params if param.get("default") is None]
+    if missing:
+        raise ValueError(f"Scheduled runs need defaults for: {', '.join(missing)}")

@@ -45,6 +45,8 @@ make dev          # backend:8000 · mcp:7391 · frontend:5173
 
 Open `http://localhost:5173` → `+ New Job` → Run. Starts with an empty DB — create jobs, keys, and artifacts directly through the UI or MCP.
 
+To schedule a Job, open **Run mode → Scheduled** in Builder, choose a frequency and time zone, then check the upcoming runs before saving. Previously stored cron expressions require explicit activation.
+
 ### Enable user sign-in
 
 ```sh
@@ -115,7 +117,6 @@ Features intentionally excluded from the current sprint:
 - Workflow GitOps import/export
 - Notification channel configuration (use Step's notify argv instead)
 - Distributed worker scheduler (in-process, concurrency 1)
-- Cron schedule execution — a Job's `schedule` is stored and displayed only; no scheduler fires it
 - Job-level `timeout` enforcement — only per-step `timeout` is applied today
 - MCP key rotation — revoke and issue a new key instead
 - ClamAV real integration (currently stub — upload immediately READY)

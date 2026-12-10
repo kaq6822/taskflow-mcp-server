@@ -37,6 +37,8 @@ class Job(Base):
     owner: Mapped[str] = mapped_column(String(100))
     tags: Mapped[list[str]] = mapped_column(JSON, default=list)
     schedule: Mapped[str] = mapped_column(String(100), default="manual")
+    schedule_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    schedule_timezone: Mapped[str] = mapped_column(String(100), default="UTC", server_default="UTC")
     timeout: Mapped[int] = mapped_column(Integer, default=600)
     concurrency: Mapped[int] = mapped_column(Integer, default=1)
     on_failure: Mapped[str] = mapped_column(String(20), default="STOP")

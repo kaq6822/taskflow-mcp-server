@@ -30,7 +30,7 @@ export function Audit() {
   const [search, setSearch] = useState('');
 
   const kinds = useMemo(() => ['all', ...Array.from(new Set(audit.map((a) => a.kind)))], [audit]);
-  const results = ['all', 'OK', 'DENY', 'FAIL'];
+  const results = ['all', 'OK', 'DENY', 'FAIL', 'SKIP'];
 
   const filtered = audit.filter(
     (a) =>
@@ -170,6 +170,7 @@ export function Audit() {
                         DENY
                       </span>
                     )}
+                    {a.result === 'SKIP' && <span className="chip warn">SKIP</span>}
                     {a.result === 'FAIL' && (
                       <span className="chip err">
                         <span className="d" />

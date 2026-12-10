@@ -28,7 +28,7 @@
 - **`onFailure`:** Job 레벨 실패 정책. 값: `STOP` / `CONTINUE` / `RETRY` / `ROLLBACK`.
 - **`params`:** 실행 시점에 받을 값의 선언(`name` · `default` · `pattern`). 규칙은 §10.2 Step 3과 [Run 파라미터](./run-params.md).
 
-> **구현 현황:** `schedule`은 저장·표시만 되며 cron으로 발화하는 스케줄러는 없습니다. Job 전체 `timeout`도 강제되지 않으며 Step별 `timeout`만 적용됩니다. `ROLLBACK`은 `STOP`과 동일하게 동작합니다.
+> **구현 현황:** `schedule_enabled=true`인 Job은 `schedule_timezone`의 현지 시각을 기준으로 예약 실행됩니다. Job 전체 `timeout`은 강제되지 않으며 Step별 `timeout`만 적용됩니다. `ROLLBACK`은 `STOP`과 동일하게 동작합니다.
 
 ### 2.3 Step 규칙
 
@@ -103,7 +103,7 @@ PENDING → RUNNING → SUCCESS (exit 0)
 { who: actor, kind: 'job.run', target: `${jobId} #${runId}`, src: trigger === 'mcp' ? 'mcp' : 'web', r: 'OK' }
 ```
 
-> **구현 현황:** MCP `run_job`으로 생성된 Run은 kind `mcp.run`으로 기록됩니다. `schedule` 트리거를 발화하는 스케줄러는 없습니다(§2.2).
+> **구현 현황:** MCP `run_job`으로 생성된 Run은 kind `mcp.run`으로 기록됩니다. 예약으로 생성된 Run은 `job.run`과 `src=sched`로 기록됩니다. 서버 중단 중 놓친 회차는 건너뛰며, 같은 Job이 실행 중인 경우 `job.schedule.skip` 감사 이벤트를 남깁니다.
 
 ## 5. Artifact 규칙
 
@@ -183,7 +183,7 @@ PENDING → RUNNING → SUCCESS (exit 0)
 | `secret.read` | 시크릿 접근 | 환경변수 resolve 시 |
 | `policy.violation` | 정책 위반 시도 | `shell=True` 시도 등 |
 
-> **구현 현황:** 현재 기록되는 kind는 `job.create` · `job.edit` · `job.delete` · `job.run` · `job.run.done` · `job.run.fail` · `job.run.cancel` · `mcp.run` · `mcp.key.issue` · `mcp.key.revoke` · `mcp.rate_limit` · `artifact.upload` · `auth.fail` · `policy.violation` · `user.create` · `user.enable` · `user.disable` · `user.password.change` · `user.password.reset`입니다. `job.triggered`·`secret.read`는 발생하지 않습니다. 30일 보관·SIEM forward는 미구현이며, 내보내기는 CSV(`GET /api/audit/export.csv`)만 제공합니다.
+> **구현 현황:** 현재 기록되는 kind는 `job.create` · `job.edit` · `job.delete` · `job.run` · `job.run.done` · `job.run.fail` · `job.run.cancel` · `job.schedule.skip` · `mcp.run` · `mcp.key.issue` · `mcp.key.revoke` · `mcp.rate_limit` · `artifact.upload` · `auth.fail` · `policy.violation` · `user.create` · `user.enable` · `user.disable` · `user.password.change` · `user.password.reset`입니다. `job.triggered`·`secret.read`는 발생하지 않습니다. 30일 보관·SIEM forward는 미구현이며, 내보내기는 CSV(`GET /api/audit/export.csv`)만 제공합니다.
 
 ### 6.3 Result Code
 
