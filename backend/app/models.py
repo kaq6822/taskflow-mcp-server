@@ -169,7 +169,7 @@ class Key(Base):
 
 
 class Session(Base):
-    """Local admin session token for UI. Issued once by bootstrap.py."""
+    """Legacy bootstrap token table retained for existing databases."""
 
     __tablename__ = "sessions"
 
@@ -178,3 +178,22 @@ class Session(Base):
     label: Mapped[str] = mapped_column(String(100), default="admin")
     created: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     last_used: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    username: Mapped[str] = mapped_column(String(64), primary_key=True)
+    password_hash: Mapped[str] = mapped_column(String(200))
+    role: Mapped[str] = mapped_column(String(20))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    session_version: Mapped[str] = mapped_column(String(64))
+
+
+class UserSession(Base):
+    __tablename__ = "user_sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    username: Mapped[str] = mapped_column(ForeignKey("users.username"), index=True)
+    version: Mapped[str] = mapped_column(String(64))
+    expires: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

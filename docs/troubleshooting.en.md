@@ -37,8 +37,7 @@ Production mode serves `frontend/dist` and does not rebuild it when `dist` alrea
 Vite's default dev server binds to `localhost` (IPv6-first) only.
 
 - Use `curl http://localhost:5173/`, or
-- Add `server.host = '0.0.0.0'` to `vite.config.ts`, or
-- Use `make dev-lan` (see [Operations](./operations.en.md)).
+- Create the administrator with `make admin-create`, then use `make dev-lan` (see [Operations](./operations.en.md)).
 
 ## MCP
 

@@ -47,6 +47,15 @@ make dev          # backend:8000 · mcp:7391 · frontend:5173
 
 브라우저로 `http://localhost:5173` 접속 → `+ 새 Job` → 실행. 빈 DB로 시작하므로 UI/MCP로 직접 Job·Key·Artifact를 만들면 됩니다.
 
+### 사용자 로그인 사용하기
+
+```sh
+make admin-create
+make dev TASKFLOW_AUTH_ENABLED=true
+```
+
+`admin`으로 로그인한 뒤 **계정** 화면에서 관리자와 조회 전용 사용자를 만들 수 있습니다. `make dev-lan`은 로그인을 활성화하고 Vite를 LAN에 바인드합니다. 운영 환경에서 로그인 설정을 유지하거나 관리자 비밀번호를 복구하려면 [운영 가이드](./docs/operations.md#로그인과-관리자-계정)를 참조하세요.
+
 자세한 튜토리얼은 [Getting Started](./docs/getting-started.md).
 
 Run을 시작하면 Monitor 화면에서 SSE로 stdout이 실시간 스트림됩니다:
@@ -58,7 +67,7 @@ Run을 시작하면 Monitor 화면에서 SSE로 stdout이 실시간 스트림됩
 - **AI Agent First** — MCP 엔드포인트로 Agent가 Job을 직접 트리거, 결과는 구조화된 스키마(`status`, `steps[]`, `failed_step`, `params`, `outputs`, `logs_uri` 등)로 반환
 - **Run 파라미터** — Job이 `params`(이름·기본값·패턴)를 선언하면 실행할 때마다 브랜치 같은 값을 넘길 수 있고, step은 `PARAM_<NAME>` 환경변수로 받음. 해석된 값은 Run에 고정 ([Run Params](./docs/run-params.md))
 - **Run 출력값** — step이 stdout에 `::output key=value`를 찍으면 Run 기록(`outputs`)에 남음. "마지막으로 성공한 배포의 커밋" 같은 값을 `list_runs`로 바로 조회 ([Run Outputs](./docs/run-outputs.md))
-- **Controlled execution** — `shell=False`(argv 리스트 전용), 제어된 cwd(`TASKFLOW_STEP_CWD` 기본 + Step별 `cwd`), `cd`/`pushd`/`popd` 거부. 실행 가능한 명령 자체는 제한하지 않고 Job 작성 REST API에는 인증이 없으므로, 네트워크 접근 제어와 hash-chained audit으로 통제 ([Security](./docs/security.md))
+- **Controlled execution** — `shell=False`(argv 리스트 전용), 제어된 cwd(`TASKFLOW_STEP_CWD` 기본 + Step별 `cwd`), `cd`/`pushd`/`popd` 거부. 실행 가능한 명령은 제한하지 않습니다. REST는 기본적으로 루프백에 바인드되고, 로그인 모드에서는 관리자만 Job을 작성·실행할 수 있습니다 ([Security](./docs/security.md))
 - **Observable** — SSE로 실시간 stdout/stderr 스트림, 출력 문자열 기반 Step 성공/실패 판정, Workflow DAG 시각화(DAG · List · Timeline 3뷰)
 - **Immutable audit** — append-only hash-chained 감사 로그, `/api/audit/verify`로 무결성 검증
 - **MCP 통제** — Key별 scope(`run:<job-id>` / `read:*` / `write:uploads` 등) + Key별 분당 rate-limit + 발급/revoke 감사 기록

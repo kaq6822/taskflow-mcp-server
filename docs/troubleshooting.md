@@ -37,8 +37,7 @@ make migrate
 Vite 기본 dev 서버는 `localhost` (IPv6 우선)만 바인드합니다.
 
 - `curl http://localhost:5173/`을 쓰거나
-- `vite.config.ts`에 `server.host = '0.0.0.0'`을 추가하거나
-- `make dev-lan`을 사용하세요 ([Operations](./operations.md) 참조).
+- `make admin-create`로 관리자 계정을 만든 뒤 `make dev-lan`을 사용하세요 ([Operations](./operations.md) 참조).
 
 ## MCP
 

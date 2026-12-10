@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.access import request_actor
 from app.db import get_session
 from app.models import Key
 from app.schemas import KeyCreate, KeyIssued, KeyOut
@@ -33,7 +34,7 @@ async def create_key(
     )
     await append_event(
         session,
-        who=request.headers.get("X-Actor", "admin"),
+        who=request_actor(request),
         kind="mcp.key.issue",
         target=body.label,
         src="web",
@@ -55,7 +56,7 @@ async def revoke(
     await revoke_key(session, row)
     await append_event(
         session,
-        who=request.headers.get("X-Actor", "admin"),
+        who=request_actor(request),
         kind="mcp.key.revoke",
         target=row.label,
         src="web",

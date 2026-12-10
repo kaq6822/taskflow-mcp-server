@@ -53,7 +53,7 @@ async def test_get_run_logs_returns_step_log_tail(session):
     app.dependency_overrides[get_session] = override_session
     try:
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as client:
+        async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
             res = await client.get(f"/api/runs/{run.id}/logs/deploy?tail=2")
     finally:
         app.dependency_overrides.clear()

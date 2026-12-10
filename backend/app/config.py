@@ -3,7 +3,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
 
 
 class Settings(BaseSettings):
@@ -26,8 +30,18 @@ class Settings(BaseSettings):
     storage_dir: Path = Path("./storage")
     step_cwd: Path = Path("./storage/runtime")
 
-    api_host: str = "0.0.0.0"
+    api_host: str = "127.0.0.1"
     api_port: int = 8000
+    auth_enabled: bool = False
+    auth_secure_cookie: bool | None = None
+    auth_session_hours: int = Field(default=12, ge=1, le=168)
+
+    @property
+    def secure_session_cookie(self) -> bool:
+        if self.auth_secure_cookie is not None:
+            return self.auth_secure_cookie
+        return self.env == "production"
+
     mcp_host: str = "0.0.0.0"
     mcp_port: int = 7391
     mcp_max_sync_sec: int = 600

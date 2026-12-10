@@ -2,7 +2,7 @@
 
 Where the [Artifacts guide](./artifacts.en.md) covers *how artifacts work*, this document answers **"so how do I write the Job?"** It collects skeletons and patterns you can copy and adapt.
 
-A step's `cmd` is execve'd as written (`shell=False`), and there is no restriction on which command it may be. Permission to create and edit Jobs is therefore permission to run arbitrary commands on the server. The Job-authoring REST API has no authentication and is not governed by MCP key scopes, so use network access control to narrow who can reach it to principals you trust; see [Security](./security.en.md).
+A step's `cmd` is execve'd as written (`shell=False`), and there is no restriction on which command it may be. Permission to create and edit Jobs is therefore permission to run arbitrary commands on the server. With sign-in enabled, only administrators can create or edit Jobs through REST. Login-free REST is loopback-only. MCP key scopes apply to MCP requests. See [Security](./security.en.md).
 
 ---
 
@@ -209,7 +209,9 @@ A missing path fails with `exit 126 cwd not found: …`. `cd`, `pushd` and `popd
 
 CI uploads the build output; the Agent runs the Job against an explicit version.
 
-**① CI: upload** (REST — no authentication; uploading through MCP `upload_artifact` needs scope `write:uploads`)
+**① CI: upload**
+
+The REST example below runs locally with sign-in disabled. With sign-in enabled, REST uploads require an administrator session cookie and the `X-TaskFlow-Request: 1` header. CI can upload through MCP `upload_artifact` with the `write:uploads` scope. See [REST API authentication](./rest-api.en.md).
 
 ```bash
 curl -fsS -X POST "$TASKFLOW/api/artifacts" \

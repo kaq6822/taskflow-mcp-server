@@ -13,7 +13,8 @@ export type Screen =
   | 'logs'
   | 'artifacts'
   | 'audit'
-  | 'mcp';
+  | 'mcp'
+  | 'account';
 
 export type Toast = { id: string; msg: string; kind: 'ok' | 'err' | 'info' };
 
@@ -46,6 +47,7 @@ type State = {
   runPrompt: RunPrompt | null;
   toasts: Toast[];
   lang: Lang;
+  canManage: boolean;
 
   setScreen: (s: Screen) => void;
   setSelectedJobId: (id: string | null) => void;
@@ -137,6 +139,7 @@ export const useStore = create<State>()(
       toasts: [],
       lang: detectInitialLang(),
 
+      canManage: true,
       setScreen: (s) => set({ screen: s }),
       setSelectedJobId: (id) => set({ selectedJobId: id }),
       setSelectedRunId: (id) => set({ selectedRunId: id }),
@@ -154,7 +157,7 @@ export const useStore = create<State>()(
           api.listRuns({ limit: 50 }),
           api.listArtifacts(),
           api.listAudit({ limit: 200 }),
-          api.listKeys(),
+          get().canManage ? api.listKeys() : Promise.resolve([]),
         ]);
         set({ jobs, runs, artifacts, audit, keys });
       },

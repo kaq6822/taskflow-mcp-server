@@ -25,7 +25,7 @@ async def _post_job(session, payload: dict):
     app.dependency_overrides[get_session] = override_session
     try:
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as client:
+        async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
             return await client.post("/api/jobs", json=payload)
     finally:
         app.dependency_overrides.clear()

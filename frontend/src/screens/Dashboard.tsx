@@ -45,6 +45,7 @@ function KpiCard({
 
 export function Dashboard() {
   const t = useT();
+  const canManage = useStore((s) => s.canManage);
   const jobs = useStore((s) => s.jobs);
   const runs = useStore((s) => s.runs);
   const keys = useStore((s) => s.keys);
@@ -92,6 +93,7 @@ export function Dashboard() {
         <div className="spacer" />
         <button
           className="btn primary sm"
+          disabled={!canManage}
           onClick={() => {
             setSelectedJobId(null);
             setScreen('builder');
@@ -128,6 +130,7 @@ export function Dashboard() {
           </div>
           <button
             className="btn primary"
+            disabled={!canManage}
             onClick={() => {
               setSelectedJobId(null);
               setScreen('builder');
@@ -246,7 +249,7 @@ export function Dashboard() {
                       {runs.filter((r) => r.job_id === j.id).length}
                     </td>
                     <td>
-                      {stopRunId ? (
+                      {canManage && (stopRunId ? (
                         <button
                           className="btn sm danger"
                           onClick={(e) => {
@@ -267,7 +270,7 @@ export function Dashboard() {
                         >
                           {t.btn_run}
                         </button>
-                      )}
+                      ))}
                     </td>
                   </tr>
                 );

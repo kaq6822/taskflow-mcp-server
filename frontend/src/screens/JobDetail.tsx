@@ -14,6 +14,7 @@ function fmtDur(s: number): string {
 
 export function JobDetail() {
   const t = useT();
+  const canManage = useStore((s) => s.canManage);
   const jobs = useStore((s) => s.jobs);
   const runs = useStore((s) => s.runs);
   const selectedJobId = useStore((s) => s.selectedJobId);
@@ -69,26 +70,26 @@ export function JobDetail() {
           ))}
         </div>
         <div className="spacer" />
-        <button className="btn ghost sm" onClick={() => setScreen('builder')}>
+        <button className="btn ghost sm" disabled={!canManage} onClick={() => setScreen('builder')}>
           ✎ Edit
         </button>
         <button
           className="btn danger sm"
           onClick={handleDelete}
-          disabled={!!stopRunId}
+          disabled={!canManage || !!stopRunId}
           title={stopRunId ? t.job_delete_running_hint : undefined}
         >
           {t.btn_delete_job}
         </button>
         {stopRunId ? (
-          <button className="btn danger sm" onClick={() => cancelRun(stopRunId)}>
+          <button className="btn danger sm" disabled={!canManage} onClick={() => cancelRun(stopRunId)}>
             {t.btn_stop}
           </button>
         ) : (
           <button
             className="btn primary sm"
             onClick={() => startRun(job.id)}
-            disabled={!!liveRun}
+            disabled={!canManage || !!liveRun}
           >
             {t.btn_run}
           </button>
@@ -118,7 +119,7 @@ export function JobDetail() {
         <RunsTab
           runs={jobRuns}
           onOpen={(id) => { setSelectedRunId(id); setScreen('logs'); }}
-          onCancel={cancelRun}
+          onCancel={canManage ? cancelRun : undefined}
         />
       )}
       {tab === 'yaml' && <YamlTab job={job} />}
@@ -284,7 +285,7 @@ function RunsTab({
 }: {
   runs: Run[];
   onOpen: (id: number) => void;
-  onCancel: (id: number) => void;
+  onCancel?: (id: number) => void;
 }) {
   const t = useT();
   if (runs.length === 0) {
@@ -342,7 +343,7 @@ function RunsTab({
                 .join(' · ') || '—'}
             </td>
             <td className="mono-s dim">
-              {r.status === 'RUNNING' ? (
+              {onCancel && r.status === 'RUNNING' ? (
                 <button
                   className="btn danger sm"
                   onClick={(e) => {

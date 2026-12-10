@@ -140,7 +140,7 @@ async def test_rest_trigger_conflicts_with_a_run_started_elsewhere(session):
     app.dependency_overrides[get_session] = override_session
     try:
         async with AsyncClient(
-            transport=ASGITransport(app=app), base_url="http://test"
+            transport=ASGITransport(app=app), base_url="http://127.0.0.1"
         ) as client:
             resp = await client.post("/api/jobs/once-job/runs", json={})
     finally:
@@ -163,7 +163,7 @@ async def test_idempotency_replay_still_wins_over_busy(session):
     app.dependency_overrides[get_session] = override_session
     try:
         async with AsyncClient(
-            transport=ASGITransport(app=app), base_url="http://test"
+            transport=ASGITransport(app=app), base_url="http://127.0.0.1"
         ) as client:
             first = await client.post(
                 "/api/jobs/once-job/runs", json={"idempotency_key": "k1"}
@@ -243,7 +243,7 @@ async def test_rest_cancel_stops_a_run_started_over_mcp(session):
     began = time.monotonic()
     try:
         async with AsyncClient(
-            transport=ASGITransport(app=app), base_url="http://test"
+            transport=ASGITransport(app=app), base_url="http://127.0.0.1"
         ) as client:
             resp = await client.post(f"/api/runs/{run_id}/cancel")
     finally:

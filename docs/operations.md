@@ -50,8 +50,8 @@ make stop         # 정지 — SIGTERM 후 최대 20초(STOP_TIMEOUT_SEC) 대기
 | 상황 | 명령 | 비고 |
 |---|---|---|
 | 최초 설치 | `make setup` | venv · npm · migrate |
-| 로컬 dev | `make dev` | Vite는 `localhost`만 바인드 |
-| LAN dev | `make dev-lan` | Vite·API·MCP 모두 `0.0.0.0`으로 바인드 |
+| 로컬 dev | `make dev` | Vite와 REST는 루프백에 바인드 |
+| LAN dev | `make dev-lan` | 로그인 활성화 후 LAN에서 Vite 접속 |
 | 프로덕션 빌드 | `make build` | `frontend/dist` 생성 |
 | 프로덕션 실행 | `make start` | 한 프로세스가 SPA+API와 MCP를 서빙 |
 | 테스트 | `make test` | pytest |
@@ -69,25 +69,26 @@ make start-backend # production: SPA+API+MCP 한 프로세스
 
 ## 네트워크 바인딩
 
-기본 `make dev`는 Vite를 `localhost`에 바인드합니다. 단 **Backend·MCP는 기본값이 `0.0.0.0`**이라 `make dev`에서도 네트워크에서 접근 가능합니다 — 로컬 전용으로 쓰려면 `make dev API_HOST=127.0.0.1 MCP_HOST=127.0.0.1`. 원격 호스트(같은 LAN 내 다른 기기 등)에서 UI까지 쓰려면:
+기본 `make dev`의 Vite와 REST는 루프백에 바인드합니다. 개발 모드에서도 Job은 서버 실행 계정의 권한으로 동작합니다. `make dev-lan`은 로그인을 켜고 Vite를 `0.0.0.0`에 바인드합니다. REST는 기본적으로 루프백에 두고 Vite가 프록시합니다. 관리자 계정을 먼저 만든 뒤 신뢰하는 개발 LAN에서 서버 IP의 5173 포트로 접속하세요.
+
+각 서비스의 바인딩은 `API_HOST`, `MCP_HOST`, `FRONTEND_HOST` Make 변수로 조정할 수 있습니다. 키 인증을 사용하는 MCP의 기본 바인딩은 `0.0.0.0`입니다. 전체를 로컬에서만 쓰려면 `MCP_HOST=127.0.0.1`을 지정하세요. REST를 루프백 밖에 바인드하려면 로그인을 켜야 합니다. 리버스 프록시를 사용한다면 로그인을 켜고 원래 `Host` 헤더를 전달하세요. UI와 API를 같은 origin에서 제공하고 `/api/*`는 캐시하지 않도록 설정하세요.
+
+## 로그인과 관리자 계정
+
+저장소 루트의 대화형 터미널에서 실행합니다.
 
 ```sh
-# 1) LAN 바인딩으로 실행
-make dev-lan TASKFLOW_CORS_ORIGINS=http://192.168.1.10:5173
-
-# 2) 또는 Make 변수로 세밀 제어
-make dev FRONTEND_HOST=0.0.0.0 API_HOST=0.0.0.0 MCP_HOST=0.0.0.0 \
-  TASKFLOW_CORS_ORIGINS=http://192.168.1.10:5173
+make admin-create
+make dev TASKFLOW_AUTH_ENABLED=true
+# 신뢰하는 개발 LAN에서 사용하는 경우
+make dev-lan
 ```
 
-make 타깃은 바인딩을 **Make 변수**(`API_HOST`/`API_PORT`/`MCP_HOST`/`MCP_PORT`/`FRONTEND_HOST`/`FRONTEND_PORT`)로 받아 각 프로세스에 넘깁니다. 이때 `.env`나 셸의 `TASKFLOW_*_HOST`/`TASKFLOW_*_PORT`는 Make 변수 값으로 덮어써지므로 효과가 없습니다.
+`make admin-create`는 마이그레이션을 실행하고 기본 관리자 `admin`을 생성합니다. 비밀번호는 터미널에서 12~256자로 입력합니다. 로그인을 계속 사용하려면 저장소 루트의 `.env`에 `TASKFLOW_AUTH_ENABLED=true`를 설정하고 재시작하세요. 빌드된 UI를 제공하는 환경을 업그레이드할 때는 프런트엔드도 다시 빌드합니다.
 
-- `FRONTEND_HOST` — Vite 바인딩 인터페이스 (Vite에는 `TASKFLOW_FRONTEND_HOST`로 전달)
-- `API_HOST` / `MCP_HOST` — REST API(`TASKFLOW_API_HOST`) / MCP(`TASKFLOW_MCP_HOST`) 바인딩 인터페이스. 포트가 분리되어 있어 인증 없는 `/api/*`는 `127.0.0.1`로 묶고 MCP만 외부에 열 수 있습니다
-- `TASKFLOW_API_HOST_PUBLIC` — Vite proxy target 호스트. `make dev-frontend`는 이를 `API_HOST` 값으로 설정합니다
-- `TASKFLOW_CORS_ORIGINS` — **콤마 구분** origin 화이트리스트. 원격 브라우저가 `/api`를 직접 호출할 때 반드시 포함. Vite 프록시 경유 호출은 same-origin이라 CORS 영향 없음. dev에서 `*` 한 개만 넣으면 allow-all.
+**계정** 화면에서 관리자는 관리자·조회 계정을 만들고, 다른 계정의 활성 상태와 비밀번호를 관리할 수 있습니다. 각 사용자는 본인 비밀번호를 변경할 수 있습니다. 관리자는 Job 작성·실행, 아티팩트 업로드, MCP 키 관리를 할 수 있습니다. 조회 계정은 Job 정의, 실행 로그, 감사 기록 등 작업공간 데이터를 볼 수 있습니다. 초기 비밀번호는 안전한 경로로 전달하고, 사용자가 로그인 후 변경하도록 안내하세요.
 
-> ⚠️ UI에는 현재 로그인 게이트가 없고, `/api/*` 라우트에도 인증이 없습니다. 외부에 노출하면 누구나 Job을 만들고 실행할 수 있으며, step의 `cmd`에 실행 가능한 명령 제한이 없으므로([Security](./security.md) 참고) 이는 곧 **서버에서 임의 명령을 실행할 수 있다**는 뜻입니다. 신뢰된 네트워크에서만 사용하세요.
+세션은 기본 12시간 후 만료됩니다. 로그아웃은 현재 세션을 폐기하며, 비밀번호를 변경·재설정하거나 계정을 비활성화하면 해당 계정의 세션이 폐기됩니다. 기본 관리자의 비밀번호를 잊었다면 로컬 터미널에서 `make admin-reset`을 실행하세요. 프로덕션은 기본적으로 Secure 쿠키를 사용하므로 리버스 프록시에서 HTTPS를 제공하세요.
 
 ## 프로덕션 릴리즈
 
@@ -151,7 +152,10 @@ make stop && make start-bg   # 또는 make start
 | `TASKFLOW_DB_URL` | `sqlite+aiosqlite:///./taskflow.db` | DB URL |
 | `TASKFLOW_STORAGE_DIR` | `./storage` | 아티팩트·로그 루트 |
 | `TASKFLOW_STEP_CWD` | `./storage/runtime` | Step `cwd` 미지정 시 사용할 기본 subprocess cwd |
-| `TASKFLOW_API_HOST` / `TASKFLOW_API_PORT` | `0.0.0.0` / `8000` | REST API 바인딩 (`python -m app`이 읽음. make는 `API_HOST`/`API_PORT`로 넘김). `TASKFLOW_API_PORT`는 Vite 프록시 대상 포트로 쓰입니다. **기본값이 전 인터페이스이며 `/api/*`에는 인증이 없습니다** — 로컬 전용으로 쓰려면 `API_HOST=127.0.0.1` 지정 |
+| `TASKFLOW_API_HOST` / `TASKFLOW_API_PORT` | `127.0.0.1` / `8000` | REST 바인딩. Make에서는 `API_HOST` / `API_PORT` 사용 |
+| `TASKFLOW_AUTH_ENABLED` | `false` | UI·REST 로그인 사용 |
+| `TASKFLOW_AUTH_SESSION_HOURS` | `12` | 세션 만료 시간 (1~168시간) |
+| `TASKFLOW_AUTH_SECURE_COOKIE` | 프로덕션 `true` | HTTPS에서만 세션 쿠키 전송 |
 | `TASKFLOW_MCP_HOST` / `TASKFLOW_MCP_PORT` | `0.0.0.0` / `7391` | MCP 바인딩 (`python -m app`이 읽음) |
 | `TASKFLOW_MCP_MAX_SYNC_SEC` | `600` | `run_job(sync)` 최대 대기 |
 | `TASKFLOW_FRONTEND_HOST` / `TASKFLOW_FRONTEND_PORT` | `localhost` / `5173` | Vite 바인딩 |

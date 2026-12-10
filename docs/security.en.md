@@ -2,7 +2,7 @@
 
 TaskFlow is designed with the premise that AI Agents can execute arbitrary commands. There is no restriction on which commands a step may run — **anyone who can create or edit a Job can run arbitrary commands on the server.**
 
-> ⚠️ **The Job create/edit REST API is currently unauthenticated.** Anyone who can reach `/api/jobs` can create and run a Job, so the only real barrier is **network access control**. MCP Key scopes apply solely to the MCP surface (`run:<job-id>` to run, `read:*` to read, `write:uploads` to upload) and **do not govern Job authoring** — MCP exposes no Job-creation tool at all. Do not expose the backend on an untrusted network.
+> With sign-in enabled, only administrators can author or run Jobs through REST. An administrator can run commands with the backend service account privileges. Login-free REST is loopback-only. MCP access uses separate keys and scopes. See [account setup](./operations.en.md#sign-in-and-administrator-setup).
 
 Instead of restricting which commands may run, TaskFlow narrows the execution environment with the enforced policies below and records every action in the hash-chained audit log so it can be traced after the fact.
 
@@ -92,7 +92,6 @@ The following are outside the current security model scope:
 - Container/namespace isolation — process isolation is currently limited to cwd control
 - SIEM forward — only local audit table (`GET /api/audit/export.csv`)
 - ClamAV real integration — currently stub (upload immediately READY)
-- **REST API authentication** — no `/api/*` route has an auth dependency. `bootstrap.py` mints an admin session token, but nothing verifies it.
 - **Secret value redaction · `secret.read` audit** — see §3. Beyond listing names, values are neither hidden nor access-logged.
 - **Dedicated low-privilege account / no-root execution** — the worker passes no `user=` or uid drop to `subprocess.Popen`. Steps run as whatever account started the backend.
 

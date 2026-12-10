@@ -34,7 +34,7 @@ async def test_delete_job_denies_running_run(session):
     app.dependency_overrides[get_session] = override_session
     try:
         transport = ASGITransport(app=app)
-        async with AsyncClient(transport=transport, base_url="http://test") as client:
+        async with AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
             res = await client.delete(f"/api/jobs/{job.id}")
     finally:
         app.dependency_overrides.clear()

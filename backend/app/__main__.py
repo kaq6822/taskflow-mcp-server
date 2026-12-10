@@ -8,8 +8,8 @@ not see each other's runs: a job could run twice at once, a cancel sent to the
 other side never reached the running step, and the UI's live stream stayed
 silent for runs started over MCP.
 
-They still listen on separate ports. `/api/*` has no authentication while MCP
-requires a Bearer key, so each can be bound to a different interface
+They still listen on separate ports. REST uses optional user sessions and
+MCP requires a Bearer key. Each can be bound to a different interface
 (TASKFLOW_API_HOST / TASKFLOW_MCP_HOST).
 """
 from __future__ import annotations

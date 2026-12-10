@@ -19,6 +19,7 @@ function splitLogLines(text: string): string[] {
 
 export function Monitor() {
   const t = useT();
+  const canManage = useStore((s) => s.canManage);
   const liveRun = useStore((s) => s.liveRun);
   const runs = useStore((s) => s.runs);
   const jobs = useStore((s) => s.jobs);
@@ -65,7 +66,7 @@ export function Monitor() {
           <div style={{ color: 'var(--ink-3)', marginBottom: 16 }}>
             {t.no_active_run}
           </div>
-          {selectedJobId && (
+          {canManage && selectedJobId && (
             <button className="btn primary" onClick={() => startRun(selectedJobId)}>
               ▷ {selectedJobId}
             </button>
@@ -196,7 +197,7 @@ export function Monitor() {
           LIVE
         </span>
         <div className="spacer" />
-        <button className="btn sm danger" onClick={() => cancelRun()}>
+        <button className="btn sm danger" disabled={!canManage} onClick={() => cancelRun()}>
           ■ stop
         </button>
       </div>

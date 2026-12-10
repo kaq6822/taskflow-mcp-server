@@ -11,6 +11,7 @@ const CRUMBS: Record<Screen, [string, Screen | null][]> = {
   artifacts: [['Artifacts', null]],
   audit: [['Audit', null]],
   mcp: [['MCP', null], ['Keys', null]],
+  account: [['Account', null]],
 };
 
 const IS_MAC =

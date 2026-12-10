@@ -21,18 +21,20 @@ const GROUP_LABELS: Record<string, (t: ReturnType<typeof useT>) => string> = {
   integration: (t) => t.nav_group_integration,
 };
 
-export function Sidebar() {
+export function Sidebar({ username }: { username?: string }) {
   const t = useT();
   const screen = useStore((s) => s.screen);
   const setScreen = useStore((s) => s.setScreen);
   const jobs = useStore((s) => s.jobs);
   const artifacts = useStore((s) => s.artifacts);
   const keys = useStore((s) => s.keys);
+  const canManage = useStore((s) => s.canManage);
   const liveRun = useStore((s) => s.liveRun);
   const lang = useStore((s) => s.lang);
   const setLang = useStore((s) => s.setLang);
 
-  const groups = Array.from(new Set(NAV.map((n) => n.group)));
+  const groups = Array.from(new Set(NAV.map((n) => n.group)))
+    .filter((group) => canManage || group !== 'integration');
 
   const countFor = (id: Screen): number | null => {
     if (id === 'dashboard') return jobs.length;
@@ -54,7 +56,7 @@ export function Sidebar() {
         {groups.map((g) => (
           <div key={g}>
             <div className="nav-label">{GROUP_LABELS[g](t)}</div>
-            {NAV.filter((n) => n.group === g).map((n) => {
+            {NAV.filter((n) => n.group === g && (canManage || !['builder', 'mcp'].includes(n.id))).map((n) => {
               const count = countFor(n.id);
               return (
                 <div
@@ -78,6 +80,15 @@ export function Sidebar() {
             })}
           </div>
         ))}
+        {username && (
+          <button
+            className={`nav-item account-nav ${screen === 'account' ? 'active' : ''}`}
+            onClick={() => setScreen('account')}
+          >
+            <span className="ico">◉</span>
+            {lang === 'ko' ? '계정' : 'Account'} · {username}
+          </button>
+        )}
       </nav>
       <div className="sidebar-foot">
         <span className="pulse" />

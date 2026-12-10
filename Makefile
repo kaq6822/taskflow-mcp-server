@@ -1,7 +1,7 @@
 .PHONY: setup setup-backend setup-frontend dev dev-backend dev-frontend \
         dev-lan build ensure-build start start-backend \
         start-bg stop status logs \
-        test migrate reset clean
+        test migrate admin-create admin-reset reset clean
 
 PY := python3
 VENV := backend/.venv
@@ -11,7 +11,7 @@ ALEMBIC := $(PYBIN)/alembic
 PYTEST := $(PYBIN)/pytest
 
 # Runtime knobs — override on the command line or in .env
-API_HOST       ?= 0.0.0.0
+API_HOST       ?= 127.0.0.1
 API_PORT       ?= 8000
 MCP_HOST       ?= 0.0.0.0
 MCP_PORT       ?= 7391
@@ -38,14 +38,15 @@ setup-frontend:
 migrate:
 	cd backend && ../$(ALEMBIC) upgrade head
 
+admin-create: migrate
+	cd backend && ../$(PYBIN)/python -m app.bootstrap create
+
+admin-reset: migrate
+	cd backend && ../$(PYBIN)/python -m app.bootstrap reset
+
 # ---- Dev (loopback) ------------------------------------------------------
-# Two processes: the backend (`python -m app` — REST API and MCP on their own
-# ports, one Run Engine) and the Vite dev server. The frontend binds to
-# FRONTEND_HOST (localhost by default); the API and MCP default to 0.0.0.0, so
-# they ARE reachable from the network even here — pass API_HOST=127.0.0.1
-# MCP_HOST=127.0.0.1 to keep them loopback-only.
-# There is no auth on /api/*, so treat any non-loopback binding as public access
-# to arbitrary command execution (see docs/security.md).
+# Vite and REST bind to loopback by default. The authenticated MCP listener
+# keeps its own binding. A non-loopback REST binding requires login.
 dev:
 	@echo "dev → backend $(API_HOST):$(API_PORT) · mcp $(MCP_HOST):$(MCP_PORT) · frontend $(FRONTEND_HOST):$(FRONTEND_PORT)"
 	@trap 'kill 0' INT TERM EXIT; \
@@ -62,15 +63,9 @@ dev-frontend:
 	  npm run dev
 
 # ---- Dev (LAN) -----------------------------------------------------------
-# Binds every service to 0.0.0.0 so remote hosts on the same network can
-# reach the UI. CORS also needs to allow the remote origin; override via
-# TASKFLOW_CORS_ORIGINS, e.g.:
-#   make dev-lan TASKFLOW_CORS_ORIGINS=http://192.168.1.10:5173
-dev-lan: FRONTEND_HOST=0.0.0.0
+# Expose Vite to the LAN while keeping its REST upstream on loopback.
 dev-lan:
-	@echo "dev-lan → all services bound to 0.0.0.0"
-	@echo "  Remember to set TASKFLOW_CORS_ORIGINS to your public origin."
-	$(MAKE) dev FRONTEND_HOST=0.0.0.0
+	$(MAKE) dev FRONTEND_HOST=0.0.0.0 TASKFLOW_AUTH_ENABLED=true
 
 # ---- Production build ----------------------------------------------------
 build:

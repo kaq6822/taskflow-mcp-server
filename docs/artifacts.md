@@ -30,7 +30,7 @@ alias(`jar`)와 아티팩트 이름(`myapp`)을 분리한 이유는 두 가지�
 
 ### REST
 
-`multipart/form-data`로 보낸다.
+`multipart/form-data`로 보낸다. 아래 예시는 로그인 비활성 상태에서 서버 로컬로 호출하는 경우다. 로그인 모드에서는 관리자 세션 쿠키와 `X-TaskFlow-Request: 1` 헤더를 함께 보낸다. [REST API](./rest-api.md) 참고.
 
 ```bash
 curl -X POST http://localhost:8000/api/artifacts \
@@ -46,7 +46,7 @@ curl -X POST http://localhost:8000/api/artifacts \
 | `name` | ✅ | — | 아티팩트 이름. Job이 이 이름으로 선언한다 |
 | `version` | ✅ | — | 버전 문자열. 의미는 자유(`v1.2.0`, `build-417`, 커밋 SHA 등) |
 | `ext` | | `tar.gz` | 확장자. 저장 파일명에만 쓰인다 |
-| `uploader` | | `admin` | 감사 로그에 기록되는 주체 |
+| `uploader` | | `admin` | 로그인 비활성 모드에서 사용하는 업로더. 로그인 모드에서는 인증된 사용자를 기록 |
 | `file` | ✅ | — | 파일 본문 |
 
 ### MCP (Agent)

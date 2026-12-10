@@ -6,6 +6,7 @@ import { useStore } from '../store/store';
 
 export function Artifacts() {
   const t = useT();
+  const canManage = useStore((s) => s.canManage);
   const artifacts = useStore((s) => s.artifacts);
   const refreshArtifacts = useStore((s) => s.refreshArtifacts);
   const pushToast = useStore((s) => s.pushToast);
@@ -67,7 +68,7 @@ export function Artifacts() {
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
-        <button className="btn primary sm" onClick={() => setUploading((v) => !v)}>
+        <button className="btn primary sm" disabled={!canManage} onClick={() => setUploading((v) => !v)}>
           {uploading ? t.close : t.upload_btn_toggle}
         </button>
       </div>

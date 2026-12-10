@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.access import request_actor
 from app.db import get_session
 from app.engine.dag import DagValidationError, validate_steps
 from app.engine.policies import PolicyError, check_forbidden_state_command
@@ -49,7 +50,7 @@ async def create_job(
     except (DagValidationError, PolicyError, ArtifactValidationError, ParamValidationError) as e:
         await append_event(
             session,
-            who=_actor(request),
+            who=request_actor(request),
             kind="policy.violation" if isinstance(e, PolicyError) else "job.create",
             target=body.id,
             src="web",
@@ -74,7 +75,7 @@ async def create_job(
     session.add(job)
     await append_event(
         session,
-        who=_actor(request),
+        who=request_actor(request),
         kind="job.create",
         target=body.id,
         src="web",
@@ -110,7 +111,7 @@ async def update_job(
         except (ArtifactValidationError, ParamValidationError) as e:
             await append_event(
                 session,
-                who=_actor(request),
+                who=request_actor(request),
                 kind="job.edit",
                 target=job_id,
                 src="web",
@@ -131,7 +132,7 @@ async def update_job(
         except (DagValidationError, PolicyError) as e:
             await append_event(
                 session,
-                who=_actor(request),
+                who=request_actor(request),
                 kind="policy.violation" if isinstance(e, PolicyError) else "job.edit",
                 target=job_id,
                 src="web",
@@ -145,7 +146,7 @@ async def update_job(
         setattr(job, k, v)
     await append_event(
         session,
-        who=_actor(request),
+        who=request_actor(request),
         kind="job.edit",
         target=job_id,
         src="web",
@@ -177,7 +178,7 @@ async def delete_job(
     if current_run_id is not None:
         await append_event(
             session,
-            who=_actor(request),
+            who=request_actor(request),
             kind="job.delete",
             target=job_id,
             src="web",
@@ -192,17 +193,13 @@ async def delete_job(
     await session.delete(job)
     await append_event(
         session,
-        who=_actor(request),
+        who=request_actor(request),
         kind="job.delete",
         target=job_id,
         src="web",
         ip=_ip(request),
         result="OK",
     )
-
-
-def _actor(request: Request) -> str:
-    return request.headers.get("X-Actor", "admin")
 
 
 def _ip(request: Request) -> str:
