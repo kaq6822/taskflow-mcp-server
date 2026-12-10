@@ -20,7 +20,11 @@ export type RunEvent =
     }
   | { event: 'ping'; data: {} };
 
-export function subscribeRun(runId: number, onEvent: (ev: RunEvent) => void) {
+export function subscribeRun(
+  runId: number,
+  onEvent: (ev: RunEvent) => void,
+  onConnectionInterrupted: () => void,
+) {
   const es = new EventSource(`/api/runs/${runId}/stream`);
   const names: RunEvent['event'][] = [
     'run.started',
@@ -40,8 +44,16 @@ export function subscribeRun(runId: number, onEvent: (ev: RunEvent) => void) {
       }
     });
   });
+  let interrupted = false;
   es.onerror = () => {
-    // EventSource auto-reconnects; close on run.finished instead.
+    interrupted = true;
+    // A permanently closed stream won't fire another open event.
+    if (es.readyState === EventSource.CLOSED) onConnectionInterrupted();
+  };
+  es.onopen = () => {
+    if (!interrupted) return;
+    interrupted = false;
+    onConnectionInterrupted();
   };
   return () => es.close();
 }

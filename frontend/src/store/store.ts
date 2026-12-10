@@ -120,6 +120,15 @@ function closeRunStream(runId: number) {
   closeActiveRunStream = null;
 }
 
+function finishedRunUpdate(state: State, run: Run): Partial<State> {
+  const runs = [...state.runs.filter((entry) => entry.id !== run.id), run]
+    .sort((a, b) => b.id - a.id)
+    .slice(0, 50);
+  if (state.liveRun?.id !== run.id) return { runs };
+  closeRunStream(run.id);
+  return { runs, liveRun: null, selectedRunId: run.id };
+}
+
 export const useStore = create<State>()(
   persist(
     (set, get) => ({
@@ -200,6 +209,26 @@ export const useStore = create<State>()(
           set({ liveRun: live, runPrompt: null });
           get().pushToast(translations[get().lang].toast_run_started(run.id));
 
+          let checkingStatus = false;
+          const checkStatus = async () => {
+            if (checkingStatus || get().liveRun?.id !== run.id) return;
+            checkingStatus = true;
+            try {
+              const current = await api.getRun(run.id);
+              if (current.status === 'RUNNING' || get().liveRun?.id !== run.id) return;
+              set((state) => finishedRunUpdate(state, current));
+              get().pushToast(
+                translations[get().lang].toast_run_done(current.id, current.status),
+                current.status === 'SUCCESS' ? 'ok' : 'err'
+              );
+              void get().refreshAudit().catch(() => {});
+            } catch {
+              // A later reconnect or finish event can still update the Run.
+            } finally {
+              checkingStatus = false;
+            }
+          };
+
           const close = subscribeRun(run.id, (ev) => {
             const cur = get().liveRun;
             if (ev.event === 'run.finished') {
@@ -242,7 +271,7 @@ export const useStore = create<State>()(
               next.stepStates[ev.data.step_id] = s;
               set({ liveRun: next });
             }
-          });
+          }, checkStatus);
           replaceActiveRunStream(run.id, close);
         } catch (e: unknown) {
           get().pushToast(translations[get().lang].toast_run_start_fail(describeError(e)), 'err');
@@ -255,7 +284,7 @@ export const useStore = create<State>()(
         if (!targetId) return;
         try {
           await api.cancelRun(targetId);
-          if (live?.id === targetId) {
+          if (get().liveRun?.id === targetId) {
             closeRunStream(targetId);
             set({ liveRun: null, selectedRunId: targetId });
           }
@@ -263,6 +292,18 @@ export const useStore = create<State>()(
           get().refreshRuns();
           get().refreshAudit();
         } catch (e) {
+          if (e instanceof ApiError && e.status === 404) {
+            const run = await api.getRun(targetId).catch(() => null);
+            if (run && run.status !== 'RUNNING') {
+              const current = get().liveRun;
+              set((state) => finishedRunUpdate(state, run));
+              if (live?.id !== targetId || current?.id === targetId) {
+                get().pushToast(translations[get().lang].toast_run_already_finished, 'info');
+              }
+              void get().refreshAudit().catch(() => {});
+              return;
+            }
+          }
           const msg = e instanceof Error ? e.message : String(e);
           get().pushToast(translations[get().lang].toast_run_cancel_fail(msg), 'err');
         }
