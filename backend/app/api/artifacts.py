@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.access import request_actor
 from app.db import get_session
 from app.models import Artifact
 from app.schemas import ArtifactOut
@@ -41,6 +42,7 @@ async def upload_artifact(
     file: UploadFile = File(...),
     session: AsyncSession = Depends(get_session),
 ) -> Artifact:
+    uploader = request_actor(request, uploader)
     # reject duplicate (name, version)
     dup = (
         await session.execute(

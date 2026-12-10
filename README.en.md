@@ -45,6 +45,15 @@ make dev          # backend:8000 · mcp:7391 · frontend:5173
 
 Open `http://localhost:5173` → `+ New Job` → Run. Starts with an empty DB — create jobs, keys, and artifacts directly through the UI or MCP.
 
+### Enable user sign-in
+
+```sh
+make admin-create
+make dev TASKFLOW_AUTH_ENABLED=true
+```
+
+Sign in as `admin` and open **Account** to create administrator or viewer accounts. `make dev-lan` enables sign-in and binds Vite to the LAN. See [Operations](./docs/operations.en.md#sign-in-and-administrator-setup) for persistent configuration and administrator recovery.
+
 For a detailed tutorial, see [Getting Started](./docs/getting-started.en.md).
 
 Once a run starts, Monitor streams stdout in real time over SSE:
@@ -56,7 +65,7 @@ Once a run starts, Monitor streams stdout in real time over SSE:
 - **AI Agent First** — MCP endpoint lets agents trigger jobs directly; results returned as structured schema (`status`, `steps[]`, `failed_step`, `params`, `outputs`, `logs_uri`, etc.)
 - **Run params** — a Job declares `params` (name · default · pattern) so each run can take values such as a branch; steps receive them as `PARAM_<NAME>` env vars, and the resolved values are pinned on the run ([Run Params](./docs/run-params.en.md))
 - **Run outputs** — a step that prints `::output key=value` on stdout records the value on the run (`outputs`), so "the commit of the last successful deploy" is one `list_runs` call away ([Run Outputs](./docs/run-outputs.en.md))
-- **Controlled execution** — `shell=False` (argv list only, no shell string is ever interpreted), controlled cwd (`TASKFLOW_STEP_CWD` default + per-step `cwd`), `cd`/`pushd`/`popd` rejected. A step's `cmd` is not restricted to a fixed set of commands and the Job-authoring REST API has no authentication — see [Security](./docs/security.en.md) for what that means
+- **Controlled execution** — `shell=False` (argv list only, no shell string is ever interpreted), controlled cwd (`TASKFLOW_STEP_CWD` default + per-step `cwd`), `cd`/`pushd`/`popd` rejected. Steps can run any command. REST defaults to loopback, and when sign-in is enabled only administrators can author or run Jobs. See [Security](./docs/security.en.md)
 - **Observable** — Real-time stdout/stderr via SSE, output-text assertions for Step success/failure, Workflow DAG visualization (DAG · List · Timeline views)
 - **Immutable audit** — Append-only hash-chained audit log; integrity verification via `/api/audit/verify`
 - **MCP control** — Per-key scopes (`run:<job-id>` / `read:*` / `write:uploads`, etc.) + per-key per-minute rate-limit + issue/revoke audit trail

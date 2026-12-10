@@ -40,7 +40,7 @@ make dev
 | | `http://localhost:7391/mcp` | MCP 엔드포인트 (Bearer 인증) — Backend와 같은 프로세스 |
 | Frontend | `http://localhost:5173` | React UI (API는 Vite 프록시) |
 
-브라우저로 **http://localhost:5173** 접속. 첫 실행 시 Backend가 admin 세션 토큰을 한 번 콘솔에 출력합니다 (향후 UI 인증 활성화용).
+브라우저로 **http://localhost:5173** 접속. 기본 로컬 모드는 로그인 없이 시작합니다. 로그인과 관리자 계정을 설정하려면 [운영 가이드](./operations.md#로그인과-관리자-계정)를 참조하세요.
 
 > Vite 기본 설정은 `localhost`에만 바인드합니다. 원격 접근이나 LAN 공유가 필요하면 [Operations](./operations.md)의 네트워크 바인딩 섹션을 참조.
 

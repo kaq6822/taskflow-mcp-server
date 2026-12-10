@@ -2,7 +2,7 @@
 
 [Artifacts 가이드](./artifacts.md)가 "아티팩트가 어떻게 동작하는가"를 다룬다면, 이 문서는 **"그래서 Job을 어떻게 짜는가"** 에 답한다. 복사해서 고쳐 쓸 수 있는 골격과 패턴을 모았다.
 
-step의 `cmd`에 적은 argv는 `shell=False`로 그대로 execve되며, 실행할 명령 자체에는 제한이 없다. 즉 Job을 만들고 편집할 수 있는 권한은 서버에서 임의 명령을 실행할 수 있는 권한과 같다. Job 작성 REST API에는 인증이 없고 MCP Key scope로도 제한되지 않으므로, 네트워크 접근 제어로 그 API에 닿을 수 있는 주체를 신뢰하는 대상으로 좁혀야 한다 — [Security](./security.md) 참고.
+step의 `cmd`에 적은 argv는 `shell=False`로 그대로 execve되며, 실행할 명령 자체에는 제한이 없다. 즉 Job을 만들고 편집할 수 있는 권한은 서버에서 임의 명령을 실행할 수 있는 권한과 같다. 로그인 모드에서는 관리자만 REST에서 Job을 작성·편집하며, 로그인 없이 쓰는 REST는 루프백 전용이다. MCP Key scope는 MCP 요청에 적용된다. [Security](./security.md) 참고.
 
 ---
 
@@ -209,7 +209,9 @@ alias 규칙은 `^[A-Za-z][A-Za-z0-9_]*$`이고 대소문자를 무시해 중복
 
 CI가 빌드 산출물을 올리고, Agent가 버전을 명시해 실행하는 구성이다.
 
-**① CI: 업로드** (REST — 인증 없음. MCP `upload_artifact`로 올린다면 `write:uploads` scope)
+**① CI: 업로드**
+
+아래 REST 예시는 로그인 없이 서버 로컬에서 실행할 때 사용한다. 로그인 모드의 REST 업로드에는 관리자 세션 쿠키와 `X-TaskFlow-Request: 1` 헤더가 필요하다. CI에서 MCP로 업로드할 때는 `upload_artifact`에 `write:uploads` scope를 사용한다. [REST API 인증](./rest-api.md) 참고.
 
 ```bash
 curl -fsS -X POST "$TASKFLOW/api/artifacts" \

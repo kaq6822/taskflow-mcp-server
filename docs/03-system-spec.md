@@ -57,7 +57,7 @@
 | **MCP** | AI Agent 엔드포인트 (Bearer · scope · rate-limit) |
 | **Scheduler** | cron 기반 Job 발화 |
 
-> **구현 현황:** 현재는 API 서버(REST·SSE)와 MCP 엔드포인트가 **한 프로세스**(`python -m app`)에서 포트만 나눠 뜨며, 하나의 asyncio Run Engine과 log_bus를 공유합니다. MCP 호출은 API 서버를 거치지 않고 같은 프로세스 안에서 Run을 실행합니다. Scheduler·Queue·Worker pool은 미구현이고, Web UI 세션 인증(§4.1)도 없습니다.
+> **구현 현황:** 현재는 API 서버(REST·SSE)와 MCP 엔드포인트가 **한 프로세스**(`python -m app`)에서 포트만 나눠 뜨며, 하나의 asyncio Run Engine과 log_bus를 공유합니다. MCP 호출은 API 서버를 거치지 않고 같은 프로세스 안에서 Run을 실행합니다. Scheduler·Queue·Worker pool은 미구현이고, Web UI와 REST는 선택적으로 세션 인증을 사용합니다(§4.1).
 
 ## 2. MCP 인터페이스
 
@@ -164,23 +164,22 @@ Job 자체의 FAILED/TIMEOUT은 HTTP 에러가 아닌 **응답 body의 `status`*
 
 ### 4.1 인증
 
-- Web UI: 세션 기반 쿠키 (HttpOnly · Secure · SameSite=Lax).
-- MCP Endpoint: `Authorization: Bearer <key>`.
-- 실패 시 `auth.fail` 이벤트 기록.
+- Web UI·REST: 로그인 활성 시 서버 측 세션 쿠키 사용 (HttpOnly · SameSite=Strict · 프로덕션에서는 기본 Secure).
+- MCP Endpoint: `Authorization: Bearer <key>`. 인증 또는 scope 거부 시 `auth.fail` 이벤트 기록.
 
 ### 4.2 인가 (Authorization)
 
-- Scope 기반 (RBAC 아님). Key별로 scope 배열 설정.
+- REST는 로그인 모드에서 관리자·조회 계정 역할로 인가한다. MCP는 Key별 scope 배열로 인가한다.
 - `run:<job-id>`는 해당 Job에 대해서만 유효. `run:*`는 모든 Job.
 - 매칭 우선순위: `run:<job-id>` > `run:*` > read-only scope.
 
-> **구현 현황:** Web UI 세션 인증과 REST API 인증은 미구현입니다(`/api/*` 무인증). scope는 MCP 경로에만 적용되며, 요구 scope와 정확히 같거나 같은 네임스페이스의 `<ns>:*`를 가지면 허용합니다.
+> **구현 현황:** Web UI와 REST는 `TASKFLOW_AUTH_ENABLED=true`일 때 사용자 세션을 검증합니다. 이 모드에서는 관리자만 Job을 편집·실행하며, 조회 계정은 읽기 전용입니다. 로그인 비활성 모드에서는 REST를 루프백에 바인드합니다. scope는 MCP 경로에만 적용되며, 요구 scope와 정확히 같거나 같은 네임스페이스의 `<ns>:*`를 가지면 허용합니다.
 
 ### 4.3 Worker 정책 (enforced)
 
 - `shell=False`, 제어된 `cwd`(`TASKFLOW_STEP_CWD` 기본 + Step별 `cwd`).
 - `user=<전용 저권한>`·`no-root`는 설계 목표이며 **아직 미구현** — Step은 백엔드를 실행한 계정 권한으로 동작한다.
-- 실행 가능한 명령 자체는 제한하지 않음. Job 작성 API에 인증이 없으므로 실질적 차단선은 네트워크 접근 제어이며, MCP Key scope는 MCP 경로(실행·조회·업로드)에만 적용됨.
+- 실행 가능한 명령 자체는 제한하지 않음. Job 작성 API는 로그인 모드에서 관리자 전용이며, MCP Key scope는 MCP 경로(실행·조회·업로드)에 적용됨.
 - `cd`, `pushd`, `popd` 같은 shell/process 상태 변경 명령은 거부. 작업 디렉토리는 Step `cwd`로 지정.
 - Step 출력 assertion(`success_contains`, `failure_contains`)은 stdout/stderr 스트림을 라인 단위로 관찰해 최종 Step 상태에 반영.
 - 네트워크 egress 제어는 **미구현** — 방화벽/seccomp 등 OS 계층에 위임한다. Step은 백엔드 호스트의 네트워크에 그대로 접근한다.

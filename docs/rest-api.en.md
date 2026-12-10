@@ -2,13 +2,21 @@
 
 The Backend REST API is served at `http://localhost:8000`. The Frontend (Vite dev) proxies `/api/*` to this address. In production (`make start`), the Backend serves both the SPA and API on the same port.
 
-> `/api/*` has **no authentication**. MCP keys and scopes apply only to the MCP server (`:7391`). The audit log's `who` is taken as-is from the `X-Actor` request header (default `admin`) or the body's `actor`/`uploader`. See [Security](./security.en.md).
+> With `TASKFLOW_AUTH_ENABLED=true`, sign in with `POST /api/auth/login` using JSON fields `username` and `password`. Keep the returned session cookie for REST and SSE requests and include `X-TaskFlow-Request: 1` on writes, including login and logout. The browser UI handles both automatically. Administrators can write to the workspace, manage users and manage MCP keys. Viewers can read workspace data and change their own password. See [Operations](./operations.en.md#sign-in-and-administrator-setup).
 
 ## Endpoints
 
 | Method · Path | Description |
 |---|---|
 | `GET /api/health` | Health check (`{status, env}`) |
+| `GET /api/auth/status` | Sign-in setting and current user, if any |
+| `POST /api/auth/login` | Sign in and issue a session cookie |
+| `POST /api/auth/logout` | Revoke the current session |
+| `POST /api/auth/password` | Change your password with `current_password` and `new_password` |
+| `GET /api/users` | List users (administrator) |
+| `POST /api/users` | Create a user with `username`, `password` and optional `role` (administrator) |
+| `PATCH /api/users/{username}` | Set `active` to enable or disable a user (administrator) |
+| `POST /api/users/{username}/password` | Reset another user's password with `new_password` (administrator) |
 | `GET /api/jobs` | List jobs (most recently updated first) |
 | `GET /api/jobs/{id}` | Job details |
 | `POST /api/jobs` | Create job (201). `409` if the id already exists |

@@ -10,6 +10,7 @@ function splitLogLines(text: string): string[] {
 
 export function Logs() {
   const t = useT();
+  const canManage = useStore((s) => s.canManage);
   const runs = useStore((s) => s.runs);
   const jobs = useStore((s) => s.jobs);
   const selectedRunId = useStore((s) => s.selectedRunId);
@@ -106,14 +107,14 @@ export function Logs() {
         ))}
         <div className="spacer" />
         {run.status === 'RUNNING' ? (
-          <button className="btn danger sm" onClick={() => cancelRun(run.id)}>
+          <button className="btn danger sm" disabled={!canManage} onClick={() => cancelRun(run.id)}>
             {t.btn_stop}
           </button>
         ) : (
           <button
             className="btn primary sm"
             onClick={rerun}
-            disabled={!!liveRun}
+            disabled={!canManage || !!liveRun}
           >
             {t.rerun}
           </button>
@@ -270,11 +271,11 @@ export function Logs() {
                 <button
                   className="btn sm primary"
                   onClick={rerun}
-                  disabled={!!liveRun}
+                  disabled={!canManage || !!liveRun}
                 >
                   {t.rerun}
                 </button>
-                <button className="btn sm ghost" onClick={() => setScreen('builder')}>
+                <button className="btn sm ghost" disabled={!canManage} onClick={() => setScreen('builder')}>
                   {t.edit_step_btn}
                 </button>
               </div>

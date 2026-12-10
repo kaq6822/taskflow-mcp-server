@@ -179,11 +179,11 @@ PENDING → RUNNING → SUCCESS (exit 0)
 | `mcp.key.issue` | 새 Key 발급 | MCP Key Modal 완료 |
 | `mcp.key.revoke` | Key revoke | revoke 버튼 |
 | `artifact.upload` | 아티팩트 업로드 | Artifacts 화면의 업로드 |
-| `auth.fail` | 인증 실패 | 로그인/Key 검증 실패 |
+| `auth.fail` | 인증 실패 | MCP Key 인증·scope 검증 실패 |
 | `secret.read` | 시크릿 접근 | 환경변수 resolve 시 |
 | `policy.violation` | 정책 위반 시도 | `shell=True` 시도 등 |
 
-> **구현 현황:** 현재 기록되는 kind는 `job.create` · `job.edit` · `job.delete` · `job.run` · `job.run.done` · `job.run.fail` · `job.run.cancel` · `mcp.run` · `mcp.key.issue` · `mcp.key.revoke` · `mcp.rate_limit` · `artifact.upload` · `auth.fail` · `policy.violation`입니다. `job.triggered`·`secret.read`는 발생하지 않습니다. 30일 보관·SIEM forward는 미구현이며, 내보내기는 CSV(`GET /api/audit/export.csv`)만 제공합니다.
+> **구현 현황:** 현재 기록되는 kind는 `job.create` · `job.edit` · `job.delete` · `job.run` · `job.run.done` · `job.run.fail` · `job.run.cancel` · `mcp.run` · `mcp.key.issue` · `mcp.key.revoke` · `mcp.rate_limit` · `artifact.upload` · `auth.fail` · `policy.violation` · `user.create` · `user.enable` · `user.disable` · `user.password.change` · `user.password.reset`입니다. `job.triggered`·`secret.read`는 발생하지 않습니다. 30일 보관·SIEM forward는 미구현이며, 내보내기는 CSV(`GET /api/audit/export.csv`)만 제공합니다.
 
 ### 6.3 Result Code
 
@@ -243,7 +243,7 @@ PENDING → RUNNING → SUCCESS (exit 0)
 
 전용 저권한 계정(`user=taskflow`)과 `no-root` 실행은 설계 목표이나 **아직 강제되지 않는다** — Step은 백엔드를 실행한 계정 권한으로 동작한다.
 
-실행 가능한 명령 자체도 제한하지 않는다. Job을 만들고 편집할 수 있는 권한이 곧 서버에서 임의 명령을 실행할 수 있는 권한이며, Job 작성 API에는 아직 인증이 없으므로 실질적인 차단선은 네트워크 접근 제어다. MCP Key scope는 실행(`run:<job-id>`)·조회·업로드 등 MCP 경로에만 적용된다. 모든 실행은 감사 로그로 추적된다.
+실행 가능한 명령 자체도 제한하지 않는다. Job을 만들고 편집할 수 있는 권한이 곧 서버에서 임의 명령을 실행할 수 있는 권한이며, 로그인 모드에서는 관리자만 Job을 작성·편집할 수 있다. 로그인 비활성 상태의 REST는 루프백에서만 제공한다. MCP Key scope는 실행(`run:<job-id>`)·조회·업로드 등 MCP 경로에만 적용된다. 모든 실행은 감사 로그로 추적된다.
 
 ### 8.2 시크릿 처리
 

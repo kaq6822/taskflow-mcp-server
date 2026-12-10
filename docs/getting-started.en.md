@@ -40,7 +40,7 @@ Two processes start simultaneously:
 | | `http://localhost:7391/mcp` | MCP endpoint (Bearer auth) — same process as the backend |
 | Frontend | `http://localhost:5173` | React UI (API proxied via Vite) |
 
-Open **http://localhost:5173** in your browser. On first run, the backend prints an admin session token to the console once (for future UI auth activation).
+Open **http://localhost:5173** in your browser. Local mode starts without sign-in. For account setup, see [Operations](./operations.en.md#sign-in-and-administrator-setup).
 
 > Vite's default dev server binds to `localhost` only. For remote access or LAN sharing, see the network binding section in [Operations](./operations.en.md).
 

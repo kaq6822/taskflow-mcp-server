@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.config import settings
+from app.api.access import request_actor
 from app.db import get_session
 from app.engine.run_engine import JobBusyError, get_engine
 from app.models import Job, Run
@@ -146,7 +147,7 @@ async def start_run(
             return existing
 
     engine = get_engine()
-    actor = body.actor or request.headers.get("X-Actor", "admin")
+    actor = request_actor(request, body.actor)
     try:
         run = await engine.start(
             session,
@@ -219,7 +220,7 @@ async def cancel_run(
         raise HTTPException(404, "run not found or already finished")
     await append_event(
         session,
-        who=request.headers.get("X-Actor", "admin"),
+        who=request_actor(request),
         kind="job.run.cancel",
         target=f"{run.job_id} #{run.id}",
         src="web",
@@ -258,7 +259,7 @@ async def cancel_job_run(
         raise HTTPException(404, "run not found or already finished")
     await append_event(
         session,
-        who=request.headers.get("X-Actor", "admin"),
+        who=request_actor(request),
         kind="job.run.cancel",
         target=f"{run.job_id} #{run.id}",
         src="web",

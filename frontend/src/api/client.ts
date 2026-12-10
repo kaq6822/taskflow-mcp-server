@@ -113,8 +113,23 @@ export type Key = {
 
 export type KeyIssued = Key & { plaintext: string };
 
+export type User = { username: string; role: 'admin' | 'viewer'; active: boolean };
+export type AuthStatus = { enabled: boolean; user: User | null };
+
+export const SESSION_EXPIRED = 'taskflow:session-expired';
+
+async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
+  const headers = new Headers(init?.headers);
+  if (init?.method && init.method !== 'GET') headers.set('X-TaskFlow-Request', '1');
+  const response = await fetch(path, { ...init, headers, cache: 'no-store' });
+  if (response.status === 401 && path !== '/api/auth/login') {
+    window.dispatchEvent(new Event(SESSION_EXPIRED));
+  }
+  return response;
+}
+
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(path, {
+  const res = await apiFetch(path, {
     headers: { 'Content-Type': 'application/json' },
     ...init,
   });
@@ -139,6 +154,26 @@ export class ApiError extends Error {
 }
 
 export const api = {
+  authStatus: () => req<AuthStatus>('/api/auth/status'),
+  login: (username: string, password: string) =>
+    req<User>('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
+  logout: () => req<void>('/api/auth/logout', { method: 'POST' }),
+  changePassword: (current_password: string, new_password: string) =>
+    req<void>('/api/auth/password', {
+      method: 'POST', body: JSON.stringify({ current_password, new_password }),
+    }),
+  listUsers: () => req<User[]>('/api/users'),
+  createUser: (username: string, password: string, role: User['role']) =>
+    req<User>('/api/users', { method: 'POST', body: JSON.stringify({ username, password, role }) }),
+  setUserActive: (username: string, active: boolean) =>
+    req<User>(`/api/users/${encodeURIComponent(username)}`, {
+      method: 'PATCH', body: JSON.stringify({ active }),
+    }),
+  resetUserPassword: (username: string, new_password: string) =>
+    req<void>(`/api/users/${encodeURIComponent(username)}/password`, {
+      method: 'POST', body: JSON.stringify({ new_password }),
+    }),
+
   listJobs: () => req<Job[]>('/api/jobs'),
   getJob: (id: string) => req<Job>(`/api/jobs/${id}`),
   createJob: (body: Partial<Job> & { steps: Step[] }) =>
@@ -157,7 +192,7 @@ export const api = {
   },
   getRun: (id: number) => req<Run>(`/api/runs/${id}`),
   getRunLogs: async (runId: number, stepId: string, tail = 200) => {
-    const res = await fetch(
+    const res = await apiFetch(
       `/api/runs/${runId}/logs/${encodeURIComponent(stepId)}?tail=${tail}`
     );
     if (!res.ok) throw new ApiError(res.status, await res.text());
@@ -191,7 +226,7 @@ export const api = {
     fd.set('ext', ext);
     fd.set('uploader', 'admin');
     fd.set('file', file);
-    const res = await fetch('/api/artifacts', { method: 'POST', body: fd });
+    const res = await apiFetch('/api/artifacts', { method: 'POST', body: fd });
     if (!res.ok) throw new ApiError(res.status, await res.text());
     return (await res.json()) as Artifact;
   },

@@ -30,7 +30,7 @@ Three paths, same result.
 
 ### REST
 
-Send as `multipart/form-data`.
+Send it as `multipart/form-data`. The example below uses local REST with sign-in disabled. With sign-in enabled, send an administrator session cookie and the `X-TaskFlow-Request: 1` header. See [REST API](./rest-api.en.md).
 
 ```bash
 curl -X POST http://localhost:8000/api/artifacts \
@@ -46,7 +46,7 @@ curl -X POST http://localhost:8000/api/artifacts \
 | `name` | ✅ | — | Artifact name. Jobs declare this name |
 | `version` | ✅ | — | Version string. Meaning is up to you (`v1.2.0`, `build-417`, a commit SHA) |
 | `ext` | | `tar.gz` | Extension. Used only in the stored filename |
-| `uploader` | | `admin` | Recorded as the actor in the audit log |
+| `uploader` | | `admin` | Uploader in login-free mode. With sign-in enabled, the audit log uses the authenticated username |
 | `file` | ✅ | — | File body |
 
 ### MCP (Agent)

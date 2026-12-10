@@ -686,3 +686,48 @@ body {
 .spark span { width: 3px; background: var(--ink-3); border-radius: 1px; }
 .spark.ok span { background: var(--ok); }
 .spark.mix span.bad { background: var(--err); }
+
+.auth-shell {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.login-card { width: min(100%, 360px); }
+.account-page {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+  max-width: 900px;
+}
+.account-form {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+.account-form h1, .account-form h2, .account-users h2 { margin: 0; }
+.account-form h2, .account-users h2 { font-size: 16px; }
+.account-form label { display: grid; gap: 5px; }
+.account-form input, .account-form select {
+  width: 100%;
+  max-width: 380px;
+  padding: 7px 9px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+}
+.account-form > .btn { justify-self: start; }
+.account-error { color: var(--err); }
+.account-users { padding: 16px; overflow-x: auto; }
+.account-users h2 { margin-bottom: 12px; }
+.account-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.account-nav {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}

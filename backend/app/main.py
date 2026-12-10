@@ -3,40 +3,47 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.requests import Request
 
+from app.api import accounts as accounts_api
 from app.api import artifacts as artifacts_api
 from app.api import audit as audit_api
 from app.api import jobs as jobs_api
 from app.api import keys as keys_api
 from app.api import runs as runs_api
 from app.api import stream as stream_api
-from app.bootstrap import ensure_admin_session
-from app.config import settings
+from app.api.access import protect_api, protect_keys
+from app.config import LOOPBACK_HOSTS, settings
 from app.db import SessionLocal, engine
 from app.engine.run_engine import get_engine
-from app.models import Base
+from app.models import Base, User, UserSession
 from app.services.artifacts import ensure_storage_dirs
+from app.services.users import BOOTSTRAP_ADMIN
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if not settings.auth_enabled and settings.api_host not in LOOPBACK_HOSTS:
+        raise RuntimeError("Non-loopback REST binding requires TASKFLOW_AUTH_ENABLED=true.")
+    # Account tables are owned by Alembic, including on upgraded installations.
+    runtime_tables = [
+        table for table in Base.metadata.sorted_tables
+        if table not in (User.__table__, UserSession.__table__)
+    ]
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+        await conn.run_sync(Base.metadata.create_all, tables=runtime_tables)
+    if settings.auth_enabled:
+        async with SessionLocal() as session:
+            if await session.get(User, BOOTSTRAP_ADMIN) is None:
+                raise RuntimeError("Set up the administrator first with make migrate and make admin-create.")
     ensure_storage_dirs()
     await get_engine().recover_orphans()
-    async with SessionLocal() as session:
-        token = await ensure_admin_session(session)
-        if token:
-            print("=" * 60)
-            print("TaskFlow first boot — admin session token:")
-            print(f"  {token}")
-            print("store this safely; it will not be shown again.")
-            print("=" * 60)
     yield
     await get_engine().shutdown()
 
@@ -45,18 +52,25 @@ app = FastAPI(title="TaskFlow API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.effective_cors_origins,
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-app.include_router(jobs_api.router)
-app.include_router(runs_api.router)
-app.include_router(stream_api.router)
-app.include_router(artifacts_api.router)
-app.include_router(audit_api.router)
-app.include_router(keys_api.router)
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    if request.url.path.startswith(("/api/auth/", "/api/users")):
+        # Validation errors normally echo user input, which can include passwords.
+        return JSONResponse(status_code=422, content={"detail": "Invalid account input"})
+    return await request_validation_exception_handler(request, exc)
 
+
+app.include_router(accounts_api.router)
+for router in (
+    jobs_api.router, runs_api.router, stream_api.router, artifacts_api.router, audit_api.router
+):
+    app.include_router(router, dependencies=[Depends(protect_api)])
+app.include_router(keys_api.router, dependencies=[Depends(protect_keys)])
 
 @app.get("/api/health")
 async def health() -> dict:
@@ -93,8 +107,8 @@ def _mount_frontend() -> None:
             from fastapi import HTTPException
 
             raise HTTPException(status_code=404)
-        candidate = dist / full_path
-        if candidate.is_file():
+        candidate = (dist / full_path).resolve()
+        if candidate.is_relative_to(dist.resolve()) and candidate.is_file():
             return FileResponse(candidate)
         return FileResponse(dist / "index.html")
 

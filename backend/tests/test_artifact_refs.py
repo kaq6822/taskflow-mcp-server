@@ -122,11 +122,16 @@ async def test_pin_survives_a_later_upload(session):
     session.add(job)
     await session.flush()
 
-    first = await RunEngine().start(session, job=job, trigger="manual", actor="test")
-    await _upload(session, "myapp", "v2.0.0")  # latest moves after the run started
-    second = await RunEngine().start(session, job=job, trigger="manual", actor="test")
-
+    engine = RunEngine()
+    first = await engine.start(session, job=job, trigger="manual", actor="test")
+    await _upload(session, "myapp", "v2.0.0")  # latest moves while the first run is active
+    await session.refresh(first)
     assert first.artifact_refs["jar"]["ref"] == "uploads://myapp@v1.0.0"
+
+    # The same Job may start again only after the first Run finishes.
+    first.status = "SUCCESS"
+    await session.flush()
+    second = await engine.start(session, job=job, trigger="manual", actor="test")
     assert second.artifact_refs["jar"]["ref"] == "uploads://myapp@v2.0.0"
 
 

@@ -2,13 +2,21 @@
 
 Backend REST API는 `http://localhost:8000`에서 서빙됩니다. Frontend(Vite dev)는 `/api/*`를 이쪽으로 프록시합니다. 프로덕션(`make start`)에서는 Backend가 SPA+API를 같은 포트에서 통합 서빙합니다.
 
-> `/api/*`에는 **인증이 없습니다**. MCP Key·scope는 MCP 서버(`:7391`)에만 적용됩니다. 감사 로그의 `who`는 요청 헤더 `X-Actor`(없으면 `admin`)나 body의 `actor`/`uploader` 값을 그대로 씁니다. 자세한 내용은 [Security](./security.md).
+> `TASKFLOW_AUTH_ENABLED=true`일 때 `POST /api/auth/login`에 JSON으로 `username`, `password`를 보내 로그인합니다. REST·SSE 요청에는 응답의 세션 쿠키를 사용하고, 로그인·로그아웃을 포함한 쓰기 요청에는 `X-TaskFlow-Request: 1` 헤더를 보냅니다. 화면에서는 자동으로 처리됩니다. 관리자는 작업공간 쓰기와 사용자·MCP 키 관리를 할 수 있고, 조회 계정은 작업공간 조회와 본인 비밀번호 변경을 할 수 있습니다. [운영 가이드](./operations.md#로그인과-관리자-계정)를 참조하세요.
 
 ## 엔드포인트
 
 | Method · Path | 설명 |
 |---|---|
 | `GET /api/health` | 헬스체크 (`{status, env}`) |
+| `GET /api/auth/status` | 로그인 사용 여부와 현재 사용자 |
+| `POST /api/auth/login` | 로그인 후 세션 쿠키 발급 |
+| `POST /api/auth/logout` | 현재 세션 폐기 |
+| `POST /api/auth/password` | `current_password`, `new_password`로 본인 비밀번호 변경 |
+| `GET /api/users` | 사용자 목록 (관리자) |
+| `POST /api/users` | `username`, `password`와 선택적 `role`로 사용자 생성 (관리자) |
+| `PATCH /api/users/{username}` | `active`로 사용자 활성화·비활성화 (관리자) |
+| `POST /api/users/{username}/password` | `new_password`로 다른 사용자의 비밀번호 재설정 (관리자) |
 | `GET /api/jobs` | Job 목록 (최근 수정순) |
 | `GET /api/jobs/{id}` | Job 상세 |
 | `POST /api/jobs` | Job 생성 (201). 이미 있는 id면 `409` |

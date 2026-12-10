@@ -168,7 +168,7 @@ async def test_last_successful_run_outputs_are_readable(session):
 
     app.dependency_overrides[get_session] = override_session
     try:
-        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://127.0.0.1") as c:
             res = await c.get("/api/runs", params={"job_id": "deploy", "status": "SUCCESS", "limit": 1})
     finally:
         app.dependency_overrides.clear()

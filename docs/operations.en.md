@@ -50,8 +50,8 @@ Change ports/binding with `make start-bg API_PORT=80 MCP_PORT=7391`.
 | Situation | Command | Notes |
 |---|---|---|
 | Initial install | `make setup` | venv · npm · migrate |
-| Local dev | `make dev` | Vite binds to `localhost` only |
-| LAN dev | `make dev-lan` | Vite · API · MCP all bind `0.0.0.0` |
+| Local dev | `make dev` | Vite and REST bind to loopback |
+| LAN dev | `make dev-lan` | LAN Vite with sign-in enabled |
 | Production build | `make build` | generates `frontend/dist` |
 | Production run | `make start` | one process serves SPA+API and MCP |
 | Tests | `make test` | pytest |
@@ -69,25 +69,26 @@ make start-backend # production: SPA+API+MCP in one process
 
 ## Network Binding
 
-Default `make dev` binds Vite to `localhost`. The **backend and MCP default to `0.0.0.0`**, though, so they are reachable from the network even under `make dev` — for loopback only, use `make dev API_HOST=127.0.0.1 MCP_HOST=127.0.0.1`. To use the UI from a remote host (another device on the same LAN):
+`make dev` binds Vite and REST to loopback. Development mode still executes Jobs with the server account's permissions. `make dev-lan` enables sign-in and exposes Vite on `0.0.0.0`, with the REST upstream on loopback by default. Create the administrator first, then open the LAN IP on port 5173 from a trusted development network.
+
+The Make variables `API_HOST`, `MCP_HOST`, and `FRONTEND_HOST` control their respective listeners. MCP keeps its separate key-authenticated listener on `0.0.0.0` by default. Set `MCP_HOST=127.0.0.1` for a fully local setup. Binding REST to a non-loopback interface requires sign-in. For a reverse proxy, enable sign-in and forward the original `Host` header. Serve UI and API from the same origin and disable caching for `/api/*`.
+
+## Sign-in and Administrator Setup
+
+From an interactive terminal at the repository root:
 
 ```sh
-# 1) Run with LAN binding
-make dev-lan TASKFLOW_CORS_ORIGINS=http://192.168.1.10:5173
-
-# 2) Or fine-grained control with Make variables
-make dev FRONTEND_HOST=0.0.0.0 API_HOST=0.0.0.0 MCP_HOST=0.0.0.0 \
-  TASKFLOW_CORS_ORIGINS=http://192.168.1.10:5173
+make admin-create
+make dev TASKFLOW_AUTH_ENABLED=true
+# Or, for a trusted development LAN:
+make dev-lan
 ```
 
-The make targets take bindings as **Make variables** (`API_HOST`/`API_PORT`/`MCP_HOST`/`MCP_PORT`/`FRONTEND_HOST`/`FRONTEND_PORT`) and hand them to each process. `TASKFLOW_*_HOST` / `TASKFLOW_*_PORT` from `.env` or the shell are overwritten by those values and have no effect there.
+`make admin-create` runs migrations, creates the built-in `admin` account, and prompts for a password of 12–256 characters. For persistent sign-in, set `TASKFLOW_AUTH_ENABLED=true` in the root `.env` and restart. When upgrading, rebuild the frontend if you serve the production bundle.
 
-- `FRONTEND_HOST` — Vite binding interface (passed to Vite as `TASKFLOW_FRONTEND_HOST`)
-- `API_HOST` / `MCP_HOST` — REST API (`TASKFLOW_API_HOST`) / MCP (`TASKFLOW_MCP_HOST`) binding interface. The ports are separate, so the unauthenticated `/api/*` can be bound to `127.0.0.1` while only MCP is exposed
-- `TASKFLOW_API_HOST_PUBLIC` — Vite proxy target host. `make dev-frontend` sets it to the `API_HOST` value
-- `TASKFLOW_CORS_ORIGINS` — **Comma-separated** origin whitelist. Must include the remote browser's origin when it calls `/api` directly. Vite-proxied calls are same-origin and are not affected. Use a single `*` in dev for allow-all.
+The **Account** screen lets administrators create administrator or viewer accounts, enable or disable other accounts, and reset their passwords. Each user can change their own password. Administrators can change and run Jobs, upload artifacts, and manage MCP keys. Viewers have read access to workspace data, including Job definitions, run logs and audit entries. Share initial passwords securely and have users change them after signing in.
 
-> ⚠️ There is currently no login gate in the UI. Exposing with `dev-lan` allows anyone to create/run jobs — and, since there is no restriction on what a step's `cmd` may run (see [Security](./security.en.md)), that means arbitrary commands on the server. Use only on trusted networks.
+Sessions expire after 12 hours by default. Signing out invalidates the current session. Changing or resetting a password, or disabling an account, invalidates that account's sessions. To recover the built-in administrator locally, run `make admin-reset`. Production uses Secure cookies by default. Terminate HTTPS at the reverse proxy and keep Secure cookies enabled.
 
 ## Production Release
 
@@ -151,7 +152,10 @@ make stop && make start-bg   # or make start
 | `TASKFLOW_DB_URL` | `sqlite+aiosqlite:///./taskflow.db` | DB URL |
 | `TASKFLOW_STORAGE_DIR` | `./storage` | Artifact/log root |
 | `TASKFLOW_STEP_CWD` | `./storage/runtime` | Default subprocess cwd when a step does not set `cwd` |
-| `TASKFLOW_API_HOST` / `TASKFLOW_API_PORT` | `0.0.0.0` / `8000` | REST API binding (read by `python -m app`; make passes `API_HOST`/`API_PORT`). `TASKFLOW_API_PORT` is used as the Vite proxy target port. **Defaults to every interface, and `/api/*` has no auth** — set `API_HOST=127.0.0.1` to keep it loopback-only |
+| `TASKFLOW_API_HOST` / `TASKFLOW_API_PORT` | `127.0.0.1` / `8000` | REST binding. Make uses `API_HOST` / `API_PORT` |
+| `TASKFLOW_AUTH_ENABLED` | `false` | Enable Web UI and REST sign-in |
+| `TASKFLOW_AUTH_SESSION_HOURS` | `12` | Session lifetime in hours (1–168) |
+| `TASKFLOW_AUTH_SECURE_COOKIE` | `true` in production | Send session cookies only over HTTPS |
 | `TASKFLOW_MCP_HOST` / `TASKFLOW_MCP_PORT` | `0.0.0.0` / `7391` | MCP binding (read by `python -m app`) |
 | `TASKFLOW_MCP_MAX_SYNC_SEC` | `600` | Max wait for `run_job(sync)` |
 | `TASKFLOW_FRONTEND_HOST` / `TASKFLOW_FRONTEND_PORT` | `localhost` / `5173` | Vite binding |
