@@ -50,7 +50,7 @@ The `plaintext` value is available **only at this moment**. Only a hash is store
 | `read:jobs` / `read:runs` / `read:*` | Read-only tools only |
 | `run:<job-id>` | Run a specific job |
 | `run:*` | Run any job |
-| `write:uploads` | Upload artifacts |
+| `write:uploads` | Upload artifacts (exact match required, `write:*` is not accepted) |
 
 Matching rule: a call is allowed when the key holds exactly the required scope, or the `<ns>:*` wildcard of the same namespace (`run:*`, `read:*`, …). Calling `run_job` with a read-only key returns the tool error `DENY: scope 'run:<job_id>' not permitted` and records an `auth.fail` (result=DENY) audit event — this is an error inside the JSON-RPC response, not an HTTP 403 (§4.1).
 

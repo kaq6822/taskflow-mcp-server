@@ -50,7 +50,7 @@ curl -s -X POST http://localhost:8000/api/keys \
 | `read:jobs` / `read:runs` / `read:*` | 조회 도구만 허용 |
 | `run:<job-id>` | 특정 Job 실행 |
 | `run:*` | 모든 Job 실행 |
-| `write:uploads` | 아티팩트 업로드 |
+| `write:uploads` | 아티팩트 업로드 (정확히 일치해야 하며 `write:*`는 허용하지 않음) |
 
 매칭 규칙: 요구 scope와 정확히 같거나, 같은 네임스페이스의 `<ns>:*`(`run:*`, `read:*` 등)를 가지면 허용됩니다. Read-only Key로 `run_job`을 호출하면 tool 오류 `DENY: scope 'run:<job_id>' not permitted`가 반환되고 `auth.fail`(result=DENY) audit이 기록됩니다 — HTTP 403이 아니라 JSON-RPC 응답 안의 오류입니다(§4.1).
 

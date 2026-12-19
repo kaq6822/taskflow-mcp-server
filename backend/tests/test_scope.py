@@ -25,3 +25,4 @@ def test_read_only_cannot_run():
 def test_write_exact():
     assert scope_allows(["write:uploads"], "write:uploads") is True
     assert scope_allows(["read:*"], "write:uploads") is False
+    assert scope_allows(["write:*"], "write:uploads") is False

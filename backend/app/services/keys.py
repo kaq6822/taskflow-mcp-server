@@ -62,9 +62,7 @@ def scope_allows(scopes: list[str], required: str) -> bool:
     if required in scopes:
         return True
     ns, _, target = required.partition(":")
-    if f"{ns}:*" in scopes:
-        return True
-    return False
+    return ns in {"read", "run"} and bool(target) and f"{ns}:*" in scopes
 
 
 def parse_rate_limit(rate: str) -> int:
