@@ -158,7 +158,7 @@ Job 자체의 FAILED/TIMEOUT은 HTTP 에러가 아닌 **응답 body의 `status`*
 | Run 시작 응답 | < 150ms |
 | Live 로그 latency | < 500ms (push 간격) |
 | 동시 Run 수 | Job별 `concurrency` 제한 (기본 1), 전체 Worker capacity에 따름 |
-| Audit 쓰기 | append-only · 이벤트당 단일 트랜잭션 · SIEM forward는 별도 큐 |
+| Audit 쓰기 | append-only · 이벤트당 단일 트랜잭션 · SIEM 전달 큐는 미구현 |
 
 ## 4. 보안 스펙
 
@@ -187,8 +187,8 @@ Job 자체의 FAILED/TIMEOUT은 HTTP 에러가 아닌 **응답 body의 `status`*
 ### 4.4 감사 무결성
 
 - Audit row는 `prev_hash` + `content_hash`로 체인 연결.
-- 정기적 체인 검증. 불일치 시 알람.
-- SIEM forward는 TLS 보호 채널.
+- 계획(미구현) — 정기적으로 체인을 검증하고 불일치 시 알림 전송.
+- 계획(미구현) — TLS 채널로 SIEM에 감사 기록 전달.
 
 > **구현 현황:** 체인 검증은 `GET /api/audit/verify` 수동 호출로만 이루어지며, 정기 검증·알람·SIEM forward는 미구현입니다.
 
@@ -205,7 +205,7 @@ Job 자체의 FAILED/TIMEOUT은 HTTP 에러가 아닌 **응답 body의 `status`*
 
 - DB: 일일 스냅샷 → 장기 보관 스토리지.
 - Artifacts: 90일 retention + 마지막 배포 참조는 보존.
-- Audit: 30일 로컬 보관 + SIEM으로 영구 보관 이관.
+- Audit 보관 목표(미구현): 30일 로컬 보관 + SIEM으로 영구 보관 이관.
 
 ### 5.3 장애 처리
 
